@@ -43,7 +43,7 @@ class SupplierController extends Controller
 
     public function create()
     {
-        return view('suppliers.create');
+        return view('suppliers.create', ['supplier' => null]);
     }
 
     public function store(Request $request)

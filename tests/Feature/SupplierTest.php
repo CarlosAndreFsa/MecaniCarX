@@ -258,4 +258,39 @@ class SupplierTest extends TestCase
             ->assertSee('Administradora da Oficina')
             ->assertSee('lg:relative', false);
     }
+
+    #[Test]
+    public function supplier_create_edit_and_details_views_use_full_customer_style_layout(): void
+    {
+        $company = Company::factory()->create();
+        $admin = User::factory()->for($company)->create([
+            'role' => 'admin',
+            'active' => true,
+        ]);
+        $supplier = Supplier::factory()->for($company)->create();
+
+        $this->actingAs($admin)
+            ->get(route('suppliers.create'))
+            ->assertOk()
+            ->assertSee('max-w-7xl mx-auto', false)
+            ->assertSee('dark:bg-gray-900', false)
+            ->assertSee('border-l-green-500 dark:border-l-green-400', false)
+            ->assertSee('border-l-orange-600 dark:border-l-orange-400', false)
+            ->assertSee('Cadastrar Fornecedor');
+
+        $this->get(route('suppliers.edit', $supplier))
+            ->assertOk()
+            ->assertSee('max-w-7xl mx-auto', false)
+        ->assertSee('border-l-green-500 dark:border-l-green-400', false)
+        ->assertSee('border-l-orange-600 dark:border-l-orange-400', false)
+            ->assertSee('Atualizar Fornecedor');
+
+        $this->get(route('suppliers.show', $supplier))
+            ->assertOk()
+            ->assertSee('max-w-7xl mx-auto', false)
+            ->assertSee('dark:text-gray-200', false)
+            ->assertSee('dark:bg-green-400', false)
+            ->assertSee('border-l-orange-600 dark:border-l-orange-400', false)
+            ->assertSee('Dados do Fornecedor');
+    }
 }

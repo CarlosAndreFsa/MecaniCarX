@@ -1,7 +1,10 @@
-@php($supplier = $supplier ?? null)
+@php
+    $labelClasses = 'block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2';
+    $inputClasses = 'w-full bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700 rounded-xl focus:ring-orange-500 focus:border-orange-500 text-gray-700 dark:text-gray-200 shadow-sm text-sm';
+@endphp
 
 @if($errors->any())
-    <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-r-xl">
+    <div class="mb-6 bg-red-100 dark:bg-red-900/30 border-l-4 border-red-500 text-red-700 dark:text-red-300 p-4 rounded-r-xl">
         @foreach($errors->all() as $error)
             <p>{{ $error }}</p>
         @endforeach
@@ -9,6 +12,7 @@
 @endif
 
 <form method="POST"
+      id="main-form"
       action="{{ $supplier ? route('suppliers.update', $supplier) : route('suppliers.store') }}"
       class="space-y-6">
     @csrf
@@ -16,107 +20,110 @@
         @method('PUT')
     @endif
 
-    <section class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl p-6 space-y-5">
-        <h3 class="text-lg font-bold border-b border-gray-100 dark:border-gray-700 pb-3">Dados cadastrais</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+    <section class="bg-white dark:bg-gray-800 border border-l-4 border-gray-100 dark:border-gray-700 border-l-green-500 dark:border-l-green-400 rounded-2xl shadow-sm p-6">
+        <h3 class="text-lg font-bold text-gray-700 dark:text-gray-200 mb-6 border-b border-gray-100 dark:border-gray-700 pb-2 flex items-center gap-2">
+            <svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+            </svg>
+            Informações Gerais
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-                <label for="name" class="block text-sm font-bold mb-2">Razão social / Nome *</label>
+                <label for="name" class="{{ $labelClasses }}">Razão Social / Nome *</label>
                 <input id="name" name="name" value="{{ old('name', $supplier?->name) }}" required maxlength="255"
-                       class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900">
-                @error('name') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                       class="{{ $inputClasses }}">
+                @error('name') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label for="name_fantasy" class="block text-sm font-bold mb-2">Nome fantasia</label>
+                <label for="name_fantasy" class="{{ $labelClasses }}">Nome Fantasia</label>
                 <input id="name_fantasy" name="name_fantasy" value="{{ old('name_fantasy', $supplier?->name_fantasy) }}" maxlength="255"
-                       class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900">
-                @error('name_fantasy') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                       class="{{ $inputClasses }}">
+                @error('name_fantasy') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label for="cpf_cnpj" class="block text-sm font-bold mb-2">CPF / CNPJ</label>
+                <label for="cpf_cnpj" class="{{ $labelClasses }}">CPF / CNPJ</label>
                 <input id="cpf_cnpj" name="cpf_cnpj" value="{{ old('cpf_cnpj', $supplier?->cpf_cnpj) }}" maxlength="20"
-                       class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900">
-                @error('cpf_cnpj') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                       class="{{ $inputClasses }}">
+                @error('cpf_cnpj') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label for="email" class="block text-sm font-bold mb-2">E-mail</label>
+                <label for="email" class="{{ $labelClasses }}">E-mail</label>
                 <input id="email" type="email" name="email" value="{{ old('email', $supplier?->email) }}" maxlength="255"
-                       class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900">
-                @error('email') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                       class="{{ $inputClasses }}">
+                @error('email') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label for="phone" class="block text-sm font-bold mb-2">Telefone</label>
+                <label for="phone" class="{{ $labelClasses }}">Telefone</label>
                 <input id="phone" name="phone" value="{{ old('phone', $supplier?->phone) }}" maxlength="30"
-                       class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900">
-                @error('phone') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                       class="{{ $inputClasses }}">
+                @error('phone') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label for="website" class="block text-sm font-bold mb-2">Site</label>
+                <label for="website" class="{{ $labelClasses }}">Site</label>
                 <input id="website" name="website" value="{{ old('website', $supplier?->website) }}" maxlength="255"
-                       class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900">
-                @error('website') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                       class="{{ $inputClasses }}">
+                @error('website') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
             </div>
         </div>
     </section>
 
-    <section class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl p-6 space-y-5">
-        <h3 class="text-lg font-bold border-b border-gray-100 dark:border-gray-700 pb-3">Endereço</h3>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+    <section class="bg-white dark:bg-gray-800 border border-l-4 border-gray-100 dark:border-gray-700 border-l-orange-600 dark:border-l-orange-400 rounded-2xl shadow-sm p-6">
+        <h3 class="text-lg font-bold text-gray-700 dark:text-gray-200 mb-6 border-b border-gray-100 dark:border-gray-700 pb-2 flex items-center gap-2">
+            <svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            Endereço
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div class="md:col-span-2">
-                <label for="address_street" class="block text-sm font-bold mb-2">Logradouro</label>
+                <label for="address_street" class="{{ $labelClasses }}">Rua / Logradouro</label>
                 <input id="address_street" name="address[street]" value="{{ old('address.street', $supplier?->address?->street) }}" maxlength="255"
-                       class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900">
-                @error('address.street') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                       class="{{ $inputClasses }}">
+                @error('address.street') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label for="address_number" class="block text-sm font-bold mb-2">Número</label>
+                <label for="address_number" class="{{ $labelClasses }}">Número</label>
                 <input id="address_number" name="address[number]" value="{{ old('address.number', $supplier?->address?->number) }}" maxlength="20"
-                       class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900">
-                @error('address.number') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                       class="{{ $inputClasses }}">
+                @error('address.number') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label for="address_complement" class="block text-sm font-bold mb-2">Complemento</label>
+                <label for="address_complement" class="{{ $labelClasses }}">Complemento</label>
                 <input id="address_complement" name="address[complement]" value="{{ old('address.complement', $supplier?->address?->complement) }}" maxlength="255"
-                       class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900">
-                @error('address.complement') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                       class="{{ $inputClasses }}">
+                @error('address.complement') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label for="address_district" class="block text-sm font-bold mb-2">Bairro</label>
+                <label for="address_district" class="{{ $labelClasses }}">Bairro</label>
                 <input id="address_district" name="address[district]" value="{{ old('address.district', $supplier?->address?->district) }}" maxlength="255"
-                       class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900">
-                @error('address.district') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                       class="{{ $inputClasses }}">
+                @error('address.district') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label for="address_city" class="block text-sm font-bold mb-2">Cidade</label>
+                <label for="address_city" class="{{ $labelClasses }}">Cidade</label>
                 <input id="address_city" name="address[city]" value="{{ old('address.city', $supplier?->address?->city) }}" maxlength="255"
-                       class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900">
-                @error('address.city') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                       class="{{ $inputClasses }}">
+                @error('address.city') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label for="address_state" class="block text-sm font-bold mb-2">Estado</label>
+                <label for="address_state" class="{{ $labelClasses }}">Estado</label>
                 <input id="address_state" name="address[state]" value="{{ old('address.state', $supplier?->address?->state) }}" maxlength="50"
-                       class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900">
-                @error('address.state') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                       class="{{ $inputClasses }}">
+                @error('address.state') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label for="address_zip_code" class="block text-sm font-bold mb-2">CEP</label>
+                <label for="address_zip_code" class="{{ $labelClasses }}">CEP</label>
                 <input id="address_zip_code" name="address[zip_code]" value="{{ old('address.zip_code', $supplier?->address?->zip_code) }}" maxlength="20"
-                       class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900">
-                @error('address.zip_code') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                       class="{{ $inputClasses }}">
+                @error('address.zip_code') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label for="address_country" class="block text-sm font-bold mb-2">País</label>
+                <label for="address_country" class="{{ $labelClasses }}">País</label>
                 <input id="address_country" name="address[country]" value="{{ old('address.country', $supplier?->address?->country ?? 'Brasil') }}" maxlength="100"
-                       class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900">
-                @error('address.country') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                       class="{{ $inputClasses }}">
+                @error('address.country') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
             </div>
         </div>
     </section>
-
-    <div class="flex justify-end gap-3">
-        <a href="{{ $supplier ? route('suppliers.show', $supplier) : route('suppliers.index') }}"
-           class="px-5 py-2 border rounded-xl font-bold">Cancelar</a>
-        <button class="px-5 py-2 bg-orange-600 text-white rounded-xl font-bold">
-            {{ $supplier ? 'Salvar alterações' : 'Cadastrar fornecedor' }}
-        </button>
-    </div>
 </form>
