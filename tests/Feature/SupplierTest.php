@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Company;
 use App\Models\Supplier;
 use App\Models\User;
+use Database\Seeders\SupplierSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -160,5 +161,101 @@ class SupplierTest extends TestCase
             'id' => $supplier->id,
             'active' => false,
         ]);
+    }
+
+    #[Test]
+    public function supplier_list_is_paginated_with_ten_records_per_page(): void
+    {
+        $company = Company::factory()->create();
+        $admin = User::factory()->for($company)->create([
+            'role' => 'admin',
+            'active' => true,
+        ]);
+
+        for ($number = 1; $number <= 25; $number++) {
+            Supplier::factory()->for($company)->create([
+                'name' => sprintf('Fornecedor teste %02d', $number),
+            ]);
+        }
+
+        $this->actingAs($admin)
+            ->get(route('suppliers.index'))
+            ->assertOk()
+            ->assertSee('Fornecedor teste 01')
+            ->assertSee('Fornecedor teste 10')
+            ->assertDontSee('Fornecedor teste 11');
+
+        $this->get(route('suppliers.index', ['page' => 2]))
+            ->assertOk()
+            ->assertSee('Fornecedor teste 11')
+            ->assertSee('Fornecedor teste 20')
+            ->assertDontSee('Fornecedor teste 21');
+
+        $this->get(route('suppliers.index', ['page' => 3]))
+            ->assertOk()
+            ->assertSee('Fornecedor teste 21')
+            ->assertSee('Fornecedor teste 25')
+            ->assertDontSee('Fornecedor teste 20');
+    }
+
+    #[Test]
+    public function supplier_seeder_creates_fifty_addressed_suppliers_without_duplicates(): void
+    {
+        Company::factory()->create();
+
+        $this->seed(SupplierSeeder::class);
+        $this->seed(SupplierSeeder::class);
+
+        $this->assertDatabaseCount('suppliers', 50);
+        $this->assertDatabaseCount('addresses', 50);
+    }
+
+    #[Test]
+    public function supplier_list_honors_the_selected_page_size_and_marks_inactive_records_red(): void
+    {
+        $company = Company::factory()->create();
+        $admin = User::factory()->for($company)->create([
+            'role' => 'admin',
+            'active' => true,
+        ]);
+
+        for ($number = 1; $number <= 30; $number++) {
+            Supplier::factory()->for($company)->create([
+                'name' => sprintf('Fornecedor página %02d', $number),
+                'active' => $number !== 5,
+            ]);
+        }
+
+        $this->actingAs($admin)
+            ->get(route('suppliers.index', ['per_page' => 25]))
+            ->assertOk()
+            ->assertSee('Fornecedor página 01')
+            ->assertSee('Fornecedor página 25')
+            ->assertDontSee('Fornecedor página 26')
+            ->assertSee('value="25" selected', false)
+            ->assertSee('id="supplier-page-size-form"', false)
+            ->assertSee('onchange="this.form.submit()"', false)
+            ->assertSee('class="xl:hidden space-y-3"', false)
+            ->assertSee('class="hidden xl:block', false)
+            ->assertSee('bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400', false);
+    }
+
+    #[Test]
+    public function responsive_layout_exposes_menu_toggle_and_user_name(): void
+    {
+        $company = Company::factory()->create();
+        $admin = User::factory()->for($company)->create([
+            'name' => 'Administradora da Oficina',
+            'role' => 'admin',
+            'active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('suppliers.index'))
+            ->assertOk()
+            ->assertSee('aria-label="Abrir ou recolher menu"', false)
+            ->assertSee('aria-label="Conta do usuário"', false)
+            ->assertSee('Administradora da Oficina')
+            ->assertSee('lg:relative', false);
     }
 }

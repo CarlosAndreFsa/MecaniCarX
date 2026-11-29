@@ -25,7 +25,7 @@
         <section class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-6">
             <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 pb-4 mb-5">
                 <h3 class="text-lg font-bold">Dados cadastrais</h3>
-                <span class="px-3 py-1 rounded-full text-xs font-bold {{ $supplier->active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600' }}">
+                <span class="px-3 py-1 rounded-full text-xs font-bold {{ $supplier->active ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400' : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400' }}">
                     {{ $supplier->active ? 'Ativo' : 'Inativo' }}
                 </span>
             </div>

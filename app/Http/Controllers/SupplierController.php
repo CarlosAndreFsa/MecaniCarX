@@ -12,6 +12,11 @@ class SupplierController extends Controller
 {
     public function index(Request $request)
     {
+        $filters = $request->validate([
+            'per_page' => ['nullable', 'integer', Rule::in([10, 25, 50, 100])],
+        ]);
+        $perPage = (int) ($filters['per_page'] ?? 10);
+
         $query = Supplier::query()
             ->where('company_id', $request->user()->company_id)
             ->with('address');
@@ -31,7 +36,7 @@ class SupplierController extends Controller
             $query->where('active', $request->input('status'));
         }
 
-        $suppliers = $query->orderBy('name')->paginate(10)->withQueryString();
+        $suppliers = $query->orderBy('name')->paginate($perPage)->withQueryString();
 
         return view('suppliers.index', compact('suppliers'));
     }
