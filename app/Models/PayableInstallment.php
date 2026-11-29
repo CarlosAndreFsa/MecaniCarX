@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PayableInstallment extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'account_payable_id',
         'paid_by',
