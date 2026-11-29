@@ -21,17 +21,28 @@
 
 <body
     class="font-sans antialiased bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-300"
-    x-data="{ sidebarOpen: true, openMenu: null }">
+    x-data="{ sidebarOpen: window.innerWidth >= 1280, mobileMenuOpen: false, openMenu: null }"
+    @resize.window="if (window.innerWidth >= 1024) mobileMenuOpen = false"
+    @keydown.escape.window="mobileMenuOpen = false">
 
     <div class="flex h-screen overflow-hidden">
 
         {{-- SIDEBAR --}}
+        <button x-show="mobileMenuOpen"
+            x-transition.opacity
+            @click="mobileMenuOpen = false; sidebarOpen = false"
+            class="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"
+            aria-label="Fechar menu"></button>
 
-        <aside :class="sidebarOpen ? 'w-64' : 'w-20'"
-            class="bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 transition-all duration-300 flex flex-col z-50 border-r border-gray-200 dark:border-slate-800">
+        <aside :class="[
+                mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+                sidebarOpen ? 'lg:w-64' : 'lg:w-20'
+            ]"
+            class="fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col border-r border-gray-200 bg-white text-slate-600 transition-all duration-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 lg:relative lg:inset-auto lg:translate-x-0">
             {{-- Logo --}}
             <a href="{{ url('/') }}"
-                class="h-16 flex items-center px-6 bg-gray-50 dark:bg-slate-950/50 shrink-0 border-b border-gray-200 dark:border-transparent hover:opacity-80 transition-opacity cursor-pointer">
+                :class="sidebarOpen ? 'px-6' : 'px-4 md:px-6'"
+                class="h-16 flex items-center bg-gray-50 dark:bg-slate-950/50 shrink-0 border-b border-gray-200 dark:border-transparent hover:opacity-80 transition-opacity cursor-pointer">
                 <img src="{{ asset('assets/img/favicon.png') }}" class="h-8 w-8 min-w-[32px]">
                 <span x-show="sidebarOpen"
                     class="ml-3 font-bold text-xl text-slate-900 dark:text-white whitespace-nowrap">
@@ -40,7 +51,8 @@
             </a>
 
             {{-- Navegação --}}
-            <nav class="flex-1 px-3 py-4 space-y-2 overflow-y-auto">
+            <nav class="flex-1 space-y-2 overflow-y-auto px-3 py-4"
+                @click="if (window.innerWidth < 1024 && $event.target.closest('a')) { mobileMenuOpen = false; sidebarOpen = false; }">
                 {{-- Item Simples: Dashboard --}}
                 <a href="{{ route('painel') }}"
                     class="flex items-center p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition group {{ request()->routeIs('painel') ? 'bg-gray-100 text-slate-900 dark:bg-slate-800 dark:text-white' : '' }}">
@@ -71,6 +83,8 @@
                         @if (auth()->user()->role !== 'client')
                             <a href="{{ route('customer.index') }}"
                                 class="block rounded-md p-2 text-sm text-slate-600 transition-colors hover:bg-gray-100 hover:text-orange-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-orange-300">Clientes</a>
+                            <a href="{{ route('suppliers.index') }}"
+                                class="block rounded-md p-2 text-sm text-slate-600 transition-colors hover:bg-gray-100 hover:text-orange-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-orange-300 {{ request()->routeIs('suppliers.*') ? 'text-orange-700 dark:text-orange-300' : '' }}">Fornecedores</a>
                             <a href="{{ route('users.index') }}"
                                 class="block rounded-md p-2 text-sm text-slate-600 transition-colors hover:bg-gray-100 hover:text-orange-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-orange-300">Funcionários</a>
                         @endif
@@ -162,7 +176,7 @@
             </nav>
 
             {{-- Botão de Minimizar --}}
-            <button @click="sidebarOpen = !sidebarOpen"
+            <button @click="if (window.innerWidth < 1024) { mobileMenuOpen = false; sidebarOpen = false; } else { sidebarOpen = !sidebarOpen; }"
                 class="p-4 bg-gray-50 dark:bg-slate-950/30 hover:bg-gray-100 dark:hover:bg-slate-800 flex justify-center transition border-t border-gray-200 dark:border-slate-800">
                 <svg :class="sidebarOpen ? '' : 'rotate-180'" class="w-5 h-5 transition-transform" fill="none"
                     stroke="currentColor" viewBox="0 0 24 24">
@@ -177,10 +191,13 @@
 
             {{-- TOPBAR --}}
             <header
-                class="h-16 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between px-8 z-40">
+                class="z-40 flex h-16 items-center justify-between border-b border-gray-200 bg-white px-4 dark:border-gray-700 dark:bg-gray-800 sm:px-8">
                 <div class="flex items-center gap-4">
-                    <button @click="sidebarOpen = !sidebarOpen"
-                        class="text-gray-500 hover:text-orange-600 transition">
+                    <button
+                        @click="if (window.innerWidth < 1024) { mobileMenuOpen = !mobileMenuOpen; sidebarOpen = mobileMenuOpen; } else { sidebarOpen = !sidebarOpen; }"
+                        :aria-expanded="window.innerWidth < 1024 ? mobileMenuOpen : sidebarOpen"
+                        aria-label="Abrir ou recolher menu"
+                        class="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-orange-600 dark:hover:bg-gray-700">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M4 6h16M4 12h16M4 18h16" />
@@ -188,10 +205,11 @@
                     </button>
                 </div>
 
-                <div class="flex items-center gap-6">
+                <div class="flex min-w-0 items-center gap-1 sm:gap-4">
                     {{-- BOTÃO DARK MODE DIRETO AQUI --}}
                     <button onclick="toggleTheme()"
-                        class="p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 transition relative group">
+                        aria-label="Alternar tema"
+                        class="relative rounded-lg p-1 text-gray-500 transition hover:bg-gray-100 dark:hover:bg-gray-700 sm:p-2">
                         <svg id="theme-icon-light" class="hidden w-6 h-6 text-orange-500" fill="currentColor"
                             viewBox="0 0 20 20">
                             <path
@@ -210,7 +228,7 @@
             </header>
 
             {{-- ÁREA DE SCROLL --}}
-<main class="flex-1 overflow-y-auto p-8 bg-gray-50 dark:bg-slate-950 transition-colors duration-300">
+<main class="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-gray-50 dark:bg-slate-950 transition-colors duration-300">
                     @if (isset($header))
                     <div class="mb-8">
                         {{ $header }}

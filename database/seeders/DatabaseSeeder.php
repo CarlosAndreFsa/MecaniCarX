@@ -26,6 +26,7 @@ class DatabaseSeeder extends Seeder
            // CompanySeeder::class,
             AdminUserSeeder::class,
             BrandSeeder::class,
+            SupplierSeeder::class,
         ]);
     }
 }

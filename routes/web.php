@@ -6,6 +6,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ServiceOrderController;
 use App\Http\Controllers\AccountReceivableController;
+use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VehicleController;
 use App\Models\Customer;
@@ -138,6 +139,20 @@ Route::middleware(['auth', 'password.changed', 'role:super-admin'])->group(funct
     Route::get('brands/{brand}/show', [BrandController::class, 'show'])->name('brands.show');
     Route::delete('brands/{brand}', [BrandController::class, 'destroy'])->name('brands.destroy');
 });
+
+Route::middleware(['auth', 'company', 'active', 'password.changed', 'role:admin,super-admin,employee'])
+    ->prefix('suppliers')
+    ->name('suppliers.')
+    ->controller(SupplierController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{supplier}', 'show')->name('show');
+        Route::get('/{supplier}/edit', 'edit')->name('edit');
+        Route::put('/{supplier}', 'update')->name('update');
+        Route::patch('/{supplier}/active', 'toggleActive')->name('active');
+    });
 
 Route::view('profile', 'profile')
     ->middleware(['auth', 'password.changed'])
