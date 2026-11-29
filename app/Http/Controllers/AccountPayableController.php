@@ -16,9 +16,21 @@ class AccountPayableController extends Controller
 {
     public function index(Request $request)
     {
+        $statusFilter = $request->input('status');
+        if (is_string($statusFilter)) {
+            $statusFilter = [$statusFilter];
+        }
+        if (is_array($statusFilter) && in_array('all', $statusFilter, true)) {
+            $statusFilter = ['pending', 'partially_paid', 'paid', 'canceled'];
+        }
+        if ($statusFilter !== null) {
+            $request->merge(['status' => $statusFilter]);
+        }
+
         $filters = $request->validate([
             'per_page' => ['nullable', 'integer', Rule::in([10, 25, 50, 100])],
-            'status' => ['nullable', Rule::in(['pending', 'partially_paid', 'paid', 'canceled'])],
+            'status' => ['nullable', 'array'],
+            'status.*' => ['required', Rule::in(['pending', 'partially_paid', 'paid', 'canceled'])],
             'supplier_id' => [
                 'nullable',
                 'integer',
@@ -28,14 +40,13 @@ class AccountPayableController extends Controller
             'to' => ['nullable', 'date', 'after_or_equal:from'],
             'search' => ['nullable', 'string', 'max:255'],
         ]);
+        $selectedStatuses = $filters['status'] ?? ['pending', 'partially_paid'];
 
         $query = AccountPayable::query()
             ->where('company_id', $request->user()->company_id)
             ->with(['supplier', 'installments']);
 
-        if (! empty($filters['status'])) {
-            $query->where('status', $filters['status']);
-        }
+        $query->whereIn('status', $selectedStatuses);
 
         if (! empty($filters['supplier_id'])) {
             $query->where('supplier_id', $filters['supplier_id']);
@@ -65,8 +76,17 @@ class AccountPayableController extends Controller
         }
 
         $accounts = $query
-            ->orderByDesc('issue_date')
-            ->orderByDesc('id')
+            ->orderByRaw(
+                "COALESCE(
+                    (SELECT MIN(due_date) FROM payable_installments
+                     WHERE payable_installments.account_payable_id = accounts_payable.id
+                       AND payable_installments.status = 'pending'),
+                    (SELECT MIN(due_date) FROM payable_installments
+                     WHERE payable_installments.account_payable_id = accounts_payable.id),
+                    accounts_payable.issue_date
+                ) ASC"
+            )
+            ->orderBy('accounts_payable.id')
             ->paginate((int) ($filters['per_page'] ?? 10))
             ->withQueryString();
 
@@ -76,7 +96,7 @@ class AccountPayableController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('financial.accounts-payable.index', compact('accounts', 'suppliers'));
+        return view('financial.accounts-payable.index', compact('accounts', 'suppliers', 'selectedStatuses'));
     }
 
     public function create(Request $request)
@@ -217,6 +237,130 @@ class AccountPayableController extends Controller
         });
 
         return back()->with('success', 'Pagamento registrado com sucesso.');
+    }
+
+    public function bulkPay(Request $request)
+    {
+        $companyId = $request->user()->company_id;
+        $data = $request->validate([
+            'installment_ids' => ['required', 'array', 'min:1'],
+            'installment_ids.*' => [
+                'required',
+                'integer',
+            ],
+            'payment_method' => ['required', Rule::in(['cash', 'pix', 'boleto', 'card', 'transfer'])],
+            'paid_at' => ['required', 'date'],
+        ]);
+        $installmentIds = array_values(array_unique(array_map('intval', $data['installment_ids'])));
+
+        DB::transaction(function () use ($request, $companyId, $installmentIds, $data) {
+            $selectedInstallments = PayableInstallment::query()
+                ->whereIn('id', $installmentIds)
+                ->get(['id', 'account_payable_id']);
+
+            if ($selectedInstallments->count() !== count($installmentIds)) {
+                throw ValidationException::withMessages([
+                    'installment_ids' => 'Uma ou mais parcelas selecionadas não estão disponíveis.',
+                ]);
+            }
+
+            $accountIds = $selectedInstallments->pluck('account_payable_id')->unique()->all();
+            $accounts = AccountPayable::query()
+                ->where('company_id', $companyId)
+                ->whereIn('id', $accountIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($accounts->count() !== count($accountIds)) {
+                throw ValidationException::withMessages([
+                    'installment_ids' => 'Uma ou mais parcelas selecionadas não estão disponíveis.',
+                ]);
+            }
+
+            if ($accounts->contains(fn (AccountPayable $account) => ! in_array($account->status, ['pending', 'partially_paid'], true))) {
+                throw ValidationException::withMessages([
+                    'installment_ids' => 'Selecione apenas parcelas de contas pendentes ou parcialmente pagas.',
+                ]);
+            }
+
+            $installments = PayableInstallment::query()
+                ->whereIn('id', $installmentIds)
+                ->whereIn('account_payable_id', $accounts->modelKeys())
+                ->where('status', 'pending')
+                ->orderBy('account_payable_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($installments->count() !== count($installmentIds)) {
+                throw ValidationException::withMessages([
+                    'installment_ids' => 'Selecione apenas parcelas que ainda estejam em aberto.',
+                ]);
+            }
+
+            foreach ($installments as $installment) {
+                $amountDueCents = max(
+                    0,
+                    (int) round(((float) $installment->amount - (float) $installment->discount + (float) $installment->interest_fine) * 100),
+                );
+                $alreadyPaidCents = (int) round((float) $installment->paid_amount * 100);
+
+                $installment->update([
+                    'paid_amount' => max($amountDueCents, $alreadyPaidCents) / 100,
+                    'status' => 'paid',
+                    'payment_method' => $data['payment_method'],
+                    'paid_at' => $data['paid_at'],
+                    'paid_by' => $request->user()->id,
+                ]);
+            }
+
+            $accounts->each(fn (AccountPayable $account) => $account->refreshStatus());
+        });
+
+        $count = count($installmentIds);
+        $message = $count === 1
+            ? '1 parcela baixada com sucesso.'
+            : $count.' parcelas baixadas com sucesso.';
+
+        return redirect()
+            ->route('accounts-payable.index')
+            ->with('success', $message);
+    }
+
+    public function cancelPayment(Request $request, PayableInstallment $installment)
+    {
+        DB::transaction(function () use ($request, $installment) {
+            $account = AccountPayable::query()
+                ->whereKey($installment->account_payable_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorizeCompany($request, $account);
+
+            $lockedInstallment = $account->installments()
+                ->whereKey($installment->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($account->status === 'canceled' || $lockedInstallment->status !== 'paid') {
+                throw ValidationException::withMessages([
+                    'installment' => 'Somente pagamentos de parcelas quitadas podem ser cancelados.',
+                ]);
+            }
+
+            $lockedInstallment->update([
+                'paid_amount' => 0,
+                'status' => 'pending',
+                'payment_method' => null,
+                'paid_at' => null,
+                'paid_by' => null,
+            ]);
+
+            $account->refreshStatus();
+        });
+
+        return back()->with('success', 'Pagamento cancelado. A parcela voltou para contas a pagar.');
     }
 
     public function cancel(Request $request, AccountPayable $accountPayable)

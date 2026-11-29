@@ -6,6 +6,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ServiceOrderController;
 use App\Http\Controllers\AccountReceivableController;
+use App\Http\Controllers\AccountPayableController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VehicleController;
@@ -127,6 +128,18 @@ Route::middleware(['auth', 'company', 'active', 'password.changed', 'role:admin,
         Route::get('/{accounts_receivable}', [AccountReceivableController::class, 'show'])->name('show');
         Route::post('/installments/{installment}/receive', [AccountReceivableController::class, 'receive'])->name('installments.receive');
         Route::patch('/{accounts_receivable}/cancel', [AccountReceivableController::class, 'cancel'])->name('cancel');
+    });
+
+Route::middleware(['auth', 'company', 'active', 'password.changed', 'role:admin,super-admin'])
+    ->prefix('accounts-payable')
+    ->name('accounts-payable.')
+    ->group(function () {
+        Route::get('/', [AccountPayableController::class, 'index'])->name('index');
+        Route::post('/bulk-pay', [AccountPayableController::class, 'bulkPay'])->name('bulk-pay');
+        Route::post('/installments/{installment}/pay', [AccountPayableController::class, 'pay'])->name('installments.pay');
+        Route::patch('/installments/{installment}/cancel-payment', [AccountPayableController::class, 'cancelPayment'])->name('installments.cancel-payment');
+        Route::patch('/{accountPayable}/cancel', [AccountPayableController::class, 'cancel'])->name('cancel');
+        Route::get('/{accountPayable}', [AccountPayableController::class, 'show'])->name('show');
     });
 
 Route::middleware(['auth', 'password.changed', 'role:super-admin'])->group(function() {
