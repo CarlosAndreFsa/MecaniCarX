@@ -71,6 +71,8 @@
                         @if (auth()->user()->role !== 'client')
                             <a href="{{ route('customer.index') }}"
                                 class="block rounded-md p-2 text-sm text-slate-600 transition-colors hover:bg-gray-100 hover:text-orange-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-orange-300">Clientes</a>
+                            <a href="{{ route('suppliers.index') }}"
+                                class="block rounded-md p-2 text-sm text-slate-600 transition-colors hover:bg-gray-100 hover:text-orange-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-orange-300 {{ request()->routeIs('suppliers.*') ? 'text-orange-700 dark:text-orange-300' : '' }}">Fornecedores</a>
                             <a href="{{ route('users.index') }}"
                                 class="block rounded-md p-2 text-sm text-slate-600 transition-colors hover:bg-gray-100 hover:text-orange-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-orange-300">Funcionários</a>
                         @endif
