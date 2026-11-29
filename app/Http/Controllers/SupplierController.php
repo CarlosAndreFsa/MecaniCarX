@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Supplier;
+use App\Rules\ValidCpfCnpj;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -24,11 +25,11 @@ class SupplierController extends Controller
         if ($request->filled('search')) {
             $search = $request->string('search')->toString();
             $query->where(function ($query) use ($search) {
-                $query->where('name', 'like', '%' . $search . '%')
-                    ->orWhere('name_fantasy', 'like', '%' . $search . '%')
-                    ->orWhere('cpf_cnpj', 'like', '%' . $search . '%')
-                    ->orWhere('email', 'like', '%' . $search . '%')
-                    ->orWhere('phone', 'like', '%' . $search . '%');
+                $query->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('name_fantasy', 'like', '%'.$search.'%')
+                    ->orWhere('cpf_cnpj', 'like', '%'.$search.'%')
+                    ->orWhere('email', 'like', '%'.$search.'%')
+                    ->orWhere('phone', 'like', '%'.$search.'%');
             });
         }
 
@@ -66,7 +67,7 @@ class SupplierController extends Controller
         });
 
         return redirect()
-            ->route('suppliers.show', $supplier)
+            ->route('suppliers.index')
             ->with('success', 'Fornecedor cadastrado com sucesso.');
     }
 
@@ -101,7 +102,7 @@ class SupplierController extends Controller
         });
 
         return redirect()
-            ->route('suppliers.show', $supplier)
+            ->route('suppliers.index')
             ->with('success', 'Fornecedor atualizado com sucesso.');
     }
 
@@ -115,17 +116,30 @@ class SupplierController extends Controller
 
     private function validatedData(Request $request, int $companyId, ?Supplier $supplier = null): array
     {
+        $document = $request->input('cpf_cnpj');
+
+        if (is_string($document)) {
+            $document = $this->normalizeDocument($document);
+            $request->merge(['cpf_cnpj' => $document]);
+        }
+
+        $documentRules = [
+            'nullable',
+            'string',
+            'max:20',
+            Rule::unique('suppliers', 'cpf_cnpj')
+                ->where('company_id', $companyId)
+                ->ignore($supplier?->id),
+        ];
+
+        if (! $supplier || $document !== $this->normalizeDocument($supplier->cpf_cnpj)) {
+            $documentRules[] = new ValidCpfCnpj;
+        }
+
         return $request->validate([
             'name' => 'required|string|max:255',
             'name_fantasy' => 'nullable|string|max:255',
-            'cpf_cnpj' => [
-                'nullable',
-                'string',
-                'max:20',
-                Rule::unique('suppliers', 'cpf_cnpj')
-                    ->where('company_id', $companyId)
-                    ->ignore($supplier?->id),
-            ],
+            'cpf_cnpj' => $documentRules,
             'email' => [
                 'nullable',
                 'email',
@@ -145,6 +159,15 @@ class SupplierController extends Controller
             'address.country' => 'nullable|string|max:100',
             'address.zip_code' => 'nullable|string|max:20',
         ]);
+    }
+
+    private function normalizeDocument(?string $document): ?string
+    {
+        if ($document === null) {
+            return null;
+        }
+
+        return strtoupper(preg_replace('/[^a-zA-Z0-9]/', '', $document));
     }
 
     private function syncAddress(Supplier $supplier, array $address): void

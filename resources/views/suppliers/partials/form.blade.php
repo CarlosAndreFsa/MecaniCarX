@@ -29,6 +29,16 @@
         </h3>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
+                <label for="cpf_cnpj" class="{{ $labelClasses }}">CPF / CNPJ</label>
+                <input id="cpf_cnpj" name="cpf_cnpj" value="{{ old('cpf_cnpj', $supplier?->cpf_cnpj) }}" maxlength="18"
+                       inputmode="text" autocomplete="off" placeholder="Digite o CPF ou CNPJ"
+                       aria-describedby="supplier-document-feedback" class="{{ $inputClasses }}">
+                @error('cpf_cnpj') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
+                <p id="supplier-document-feedback" aria-live="polite" class="text-xs mt-1 text-gray-500 dark:text-gray-400">
+                    CNPJs numéricos válidos consultam dados públicos na BrasilAPI. O CEP preenche o endereço automaticamente.
+                </p>
+            </div>
+            <div>
                 <label for="name" class="{{ $labelClasses }}">Razão Social / Nome *</label>
                 <input id="name" name="name" value="{{ old('name', $supplier?->name) }}" required maxlength="255"
                        class="{{ $inputClasses }}">
@@ -39,12 +49,6 @@
                 <input id="name_fantasy" name="name_fantasy" value="{{ old('name_fantasy', $supplier?->name_fantasy) }}" maxlength="255"
                        class="{{ $inputClasses }}">
                 @error('name_fantasy') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label for="cpf_cnpj" class="{{ $labelClasses }}">CPF / CNPJ</label>
-                <input id="cpf_cnpj" name="cpf_cnpj" value="{{ old('cpf_cnpj', $supplier?->cpf_cnpj) }}" maxlength="20"
-                       class="{{ $inputClasses }}">
-                @error('cpf_cnpj') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
             </div>
             <div>
                 <label for="email" class="{{ $labelClasses }}">E-mail</label>
@@ -76,6 +80,16 @@
             Endereço
         </h3>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div>
+                <label for="address_zip_code" class="{{ $labelClasses }}">CEP</label>
+                <input id="address_zip_code" name="address[zip_code]" value="{{ old('address.zip_code', $supplier?->address?->zip_code) }}" maxlength="9"
+                       inputmode="numeric" placeholder="00000-000" aria-describedby="supplier-cep-feedback"
+                       class="{{ $inputClasses }}">
+                @error('address.zip_code') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
+                <p id="supplier-cep-feedback" aria-live="polite" class="text-xs mt-1 text-gray-500 dark:text-gray-400">
+                    Digite os 8 números do CEP para buscar o endereço.
+                </p>
+            </div>
             <div class="md:col-span-2">
                 <label for="address_street" class="{{ $labelClasses }}">Rua / Logradouro</label>
                 <input id="address_street" name="address[street]" value="{{ old('address.street', $supplier?->address?->street) }}" maxlength="255"
@@ -111,12 +125,6 @@
                 <input id="address_state" name="address[state]" value="{{ old('address.state', $supplier?->address?->state) }}" maxlength="50"
                        class="{{ $inputClasses }}">
                 @error('address.state') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label for="address_zip_code" class="{{ $labelClasses }}">CEP</label>
-                <input id="address_zip_code" name="address[zip_code]" value="{{ old('address.zip_code', $supplier?->address?->zip_code) }}" maxlength="20"
-                       class="{{ $inputClasses }}">
-                @error('address.zip_code') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
             </div>
             <div>
                 <label for="address_country" class="{{ $labelClasses }}">País</label>

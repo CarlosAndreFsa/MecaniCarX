@@ -26,7 +26,7 @@ class SupplierTest extends TestCase
         $response = $this->actingAs($admin)->post(route('suppliers.store'), [
             'name' => 'Auto Peças Central Ltda.',
             'name_fantasy' => 'Auto Peças Central',
-            'cpf_cnpj' => '12345678000190',
+            'cpf_cnpj' => '04252011000110',
             'email' => 'contato@pecas.example',
             'phone' => '(11) 5555-0100',
             'website' => 'pecas.example',
@@ -42,12 +42,13 @@ class SupplierTest extends TestCase
 
         $supplier = Supplier::firstOrFail();
 
-        $response->assertRedirect(route('suppliers.show', $supplier));
+        $response->assertRedirect(route('suppliers.index'));
+        $response->assertSessionHas('success', 'Fornecedor cadastrado com sucesso.');
         $this->assertDatabaseHas('suppliers', [
             'id' => $supplier->id,
             'company_id' => $company->id,
             'name' => 'Auto Peças Central Ltda.',
-            'cpf_cnpj' => '12345678000190',
+            'cpf_cnpj' => '04252011000110',
         ]);
         $this->assertDatabaseHas('addresses', [
             'addressable_type' => Supplier::class,
@@ -112,7 +113,8 @@ class SupplierTest extends TestCase
             ],
         ]);
 
-        $response->assertRedirect(route('suppliers.show', $supplier));
+        $response->assertRedirect(route('suppliers.index'));
+        $response->assertSessionHas('success', 'Fornecedor atualizado com sucesso.');
         $this->assertDatabaseHas('suppliers', [
             'id' => $supplier->id,
             'name' => 'Fornecedor Atualizado',
@@ -132,15 +134,63 @@ class SupplierTest extends TestCase
             'role' => 'admin',
             'active' => true,
         ]);
-        Supplier::factory()->for($company)->create(['cpf_cnpj' => '12345678000190']);
+        $existingSupplier = Supplier::factory()->for($company)->create();
 
         $this->actingAs($admin)
             ->from(route('suppliers.create'))
             ->post(route('suppliers.store'), [
                 'name' => 'Fornecedor Duplicado',
-                'cpf_cnpj' => '12345678000190',
+                'cpf_cnpj' => $existingSupplier->cpf_cnpj,
             ])
             ->assertSessionHasErrors('cpf_cnpj');
+    }
+
+    #[Test]
+    public function supplier_document_validates_cpf_numeric_and_alphanumeric_cnpj_and_normalizes_input(): void
+    {
+        $company = Company::factory()->create();
+        $admin = User::factory()->for($company)->create([
+            'role' => 'admin',
+            'active' => true,
+        ]);
+
+        foreach ([
+            ['529.982.247-25', '52998224725'],
+            ['04.252.011/0001-10', '04252011000110'],
+            ['12.ABC.345/01DE-35', '12ABC34501DE35'],
+        ] as $index => [$document, $normalizedDocument]) {
+            $this->actingAs($admin)
+                ->post(route('suppliers.store'), [
+                    'name' => 'Fornecedor documento válido '.$index,
+                    'cpf_cnpj' => $document,
+                ])
+                ->assertRedirect();
+
+            $this->assertDatabaseHas('suppliers', [
+                'company_id' => $company->id,
+                'cpf_cnpj' => $normalizedDocument,
+            ]);
+        }
+    }
+
+    #[Test]
+    public function supplier_document_rejects_invalid_cpf_and_cnpj_check_digits(): void
+    {
+        $company = Company::factory()->create();
+        $admin = User::factory()->for($company)->create([
+            'role' => 'admin',
+            'active' => true,
+        ]);
+
+        foreach (['529.982.247-24', '04.252.011/0001-11', '111.111.111-11'] as $index => $document) {
+            $this->actingAs($admin)
+                ->from(route('suppliers.create'))
+                ->post(route('suppliers.store'), [
+                    'name' => 'Fornecedor documento inválido '.$index,
+                    'cpf_cnpj' => $document,
+                ])
+                ->assertSessionHasErrors('cpf_cnpj');
+        }
     }
 
     #[Test]
@@ -268,29 +318,61 @@ class SupplierTest extends TestCase
             'active' => true,
         ]);
         $supplier = Supplier::factory()->for($company)->create();
+        $supplier->address()->create([
+            'street' => 'Rua da Oficina',
+            'zip_code' => '01000-000',
+        ]);
 
         $this->actingAs($admin)
             ->get(route('suppliers.create'))
             ->assertOk()
             ->assertSee('max-w-7xl mx-auto', false)
+            ->assertSee('sticky top-0 z-30', false)
             ->assertSee('dark:bg-gray-900', false)
             ->assertSee('border-l-green-500 dark:border-l-green-400', false)
             ->assertSee('border-l-orange-600 dark:border-l-orange-400', false)
-            ->assertSee('Cadastrar Fornecedor');
+            ->assertSee('Cadastrar Fornecedor')
+            ->assertSeeInOrder(['CPF / CNPJ', 'Razão Social / Nome *', 'CEP', 'Rua / Logradouro']);
 
         $this->get(route('suppliers.edit', $supplier))
             ->assertOk()
             ->assertSee('max-w-7xl mx-auto', false)
-        ->assertSee('border-l-green-500 dark:border-l-green-400', false)
-        ->assertSee('border-l-orange-600 dark:border-l-orange-400', false)
-            ->assertSee('Atualizar Fornecedor');
+            ->assertSee('sticky top-0 z-30', false)
+            ->assertSee('border-l-green-500 dark:border-l-green-400', false)
+            ->assertSee('border-l-orange-600 dark:border-l-orange-400', false)
+            ->assertSee('Atualizar Fornecedor')
+            ->assertSeeInOrder(['CPF / CNPJ', 'Razão Social / Nome *', 'CEP', 'Rua / Logradouro']);
 
-        $this->get(route('suppliers.show', $supplier))
+        $this->withSession(['success' => 'Fornecedor atualizado com sucesso.'])
+            ->get(route('suppliers.show', $supplier))
             ->assertOk()
             ->assertSee('max-w-7xl mx-auto', false)
+            ->assertSee('sticky top-0 z-30', false)
             ->assertSee('dark:text-gray-200', false)
             ->assertSee('dark:bg-green-400', false)
             ->assertSee('border-l-orange-600 dark:border-l-orange-400', false)
-            ->assertSee('Dados do Fornecedor');
+            ->assertSee('Dados do Fornecedor')
+            ->assertSee('Fornecedor atualizado com sucesso.')
+            ->assertSee('setTimeout(() => show = false, 3000)', false)
+            ->assertSee('aria-label="Fechar notificação"', false)
+            ->assertSeeInOrder(['CPF / CNPJ', 'Razão Social / Nome', 'CEP', 'Logradouro']);
+    }
+
+    #[Test]
+    public function supplier_index_uses_dismissible_auto_closing_success_notification(): void
+    {
+        $company = Company::factory()->create();
+        $admin = User::factory()->for($company)->create([
+            'role' => 'admin',
+            'active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->withSession(['success' => 'Status do fornecedor atualizado.'])
+            ->get(route('suppliers.index'))
+            ->assertOk()
+            ->assertSee('Status do fornecedor atualizado.')
+            ->assertSee('setTimeout(() => show = false, 3000)', false)
+            ->assertSee('aria-label="Fechar notificação"', false);
     }
 }
