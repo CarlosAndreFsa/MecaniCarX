@@ -1,15 +1,17 @@
-const initializeSupplierForm = () => {
+const initializeDocumentAddressLookup = () => {
     const form = document.getElementById('main-form');
     const documentInput = document.getElementById('cpf_cnpj');
-    const documentFeedback = document.getElementById('supplier-document-feedback');
+    const documentFeedback = document.getElementById('supplier-document-feedback')
+        || document.getElementById('customer-document-feedback');
     const cepInput = document.getElementById('address_zip_code');
-    const cepFeedback = document.getElementById('supplier-cep-feedback');
+    const cepFeedback = document.getElementById('supplier-cep-feedback')
+        || document.getElementById('customer-cep-feedback');
 
-    if (!form || form.dataset.supplierFormInitialized === 'true'
+    if (!form || form.dataset.documentAddressLookupInitialized === 'true'
         || !documentInput || !documentFeedback || !cepInput || !cepFeedback) {
         return;
     }
-    form.dataset.supplierFormInitialized = 'true';
+    form.dataset.documentAddressLookupInitialized = 'true';
 
     const feedbackStyles = {
         neutral: 'text-gray-500 dark:text-gray-400',
@@ -326,8 +328,8 @@ const initializeSupplierForm = () => {
     cepInput.addEventListener('input', handleCepInput);
 };
 
-document.addEventListener('DOMContentLoaded', initializeSupplierForm);
-document.addEventListener('livewire:navigated', initializeSupplierForm);
+document.addEventListener('DOMContentLoaded', initializeDocumentAddressLookup);
+document.addEventListener('livewire:navigated', initializeDocumentAddressLookup);
 if (document.readyState !== 'loading') {
-    initializeSupplierForm();
+    initializeDocumentAddressLookup();
 }

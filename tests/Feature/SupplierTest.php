@@ -285,6 +285,9 @@ class SupplierTest extends TestCase
             ->assertSee('value="25" selected', false)
             ->assertSee('id="supplier-page-size-form"', false)
             ->assertSee('onchange="this.form.submit()"', false)
+            ->assertSee('Exibir registros:')
+            ->assertSee('class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-2"', false)
+            ->assertSee('focus:ring-orange-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200', false)
             ->assertSee('class="xl:hidden space-y-3"', false)
             ->assertSee('class="hidden xl:block', false)
             ->assertSee('bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400', false);
