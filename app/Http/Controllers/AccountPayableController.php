@@ -5,16 +5,117 @@ namespace App\Http\Controllers;
 use App\Models\AccountPayable;
 use App\Models\PayableInstallment;
 use App\Models\Supplier;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AccountPayableController extends Controller
 {
     public function index(Request $request)
+    {
+        $filters = $this->validatedFilters($request);
+        $selectedStatuses = $filters['status'] ?? ['pending', 'partially_paid'];
+
+        $accounts = $this->accountQuery($request, $filters)
+            ->paginate((int) ($filters['per_page'] ?? 10))
+            ->withQueryString();
+
+        $suppliers = Supplier::query()
+            ->where('company_id', $request->user()->company_id)
+            ->where('active', true)
+            ->orderBy('name')
+            ->get();
+
+        return view('financial.accounts-payable.index', compact('accounts', 'suppliers', 'selectedStatuses'));
+    }
+
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        $accounts = $this->filteredAccounts($request);
+
+        return response()->streamDownload(function () use ($accounts) {
+            $output = fopen('php://output', 'w');
+            fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
+            fputcsv($output, [
+                'Conta',
+                'Fornecedor',
+                'Descrição',
+                'Documento',
+                'Categoria',
+                'Emissão',
+                'Parcela',
+                'Vencimento',
+                'Valor',
+                'Pago',
+                'Saldo',
+                'Status',
+                'Data do pagamento',
+                'Forma de pagamento',
+            ]);
+
+            foreach ($accounts as $account) {
+                foreach ($account->installments as $installment) {
+                    $amountDue = max(0, (float) $installment->amount - (float) $installment->discount + (float) $installment->interest_fine);
+                    $balance = max(0, $amountDue - (float) $installment->paid_amount);
+
+                    fputcsv($output, [
+                        $account->id,
+                        $account->supplier?->name ?? 'Despesa sem fornecedor',
+                        $account->description,
+                        $account->document_number,
+                        $account->categoryLabel(),
+                        $account->issue_date->format('d/m/Y'),
+                        $installment->number,
+                        $installment->due_date->format('d/m/Y'),
+                        number_format($amountDue, 2, ',', '.'),
+                        number_format($installment->paid_amount, 2, ',', '.'),
+                        number_format($balance, 2, ',', '.'),
+                        $installment->status,
+                        $installment->paid_at?->format('d/m/Y H:i'),
+                        $installment->payment_method,
+                    ]);
+                }
+            }
+
+            fclose($output);
+        }, 'contas-a-pagar.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $accounts = $this->filteredAccounts($request);
+        $html = view('financial.accounts-payable.report', [
+            'accounts' => $accounts,
+            'title' => 'Relatório de Contas a Pagar',
+        ])->render();
+
+        return Pdf::loadHTML($html)->setPaper('a4', 'landscape')
+            ->stream('contas-a-pagar.pdf');
+    }
+
+    public function print(Request $request)
+    {
+        $accounts = $this->filteredAccounts($request);
+        $format = $request->input('format') === 'thermal' ? 'thermal' : 'a4';
+
+        return view('financial.accounts-payable.report-print', compact('accounts', 'format'));
+    }
+
+    private function filteredAccounts(Request $request)
+    {
+        $filters = $this->validatedFilters($request);
+
+        return $this->accountQuery($request, $filters)->get();
+    }
+
+    private function validatedFilters(Request $request): array
     {
         $statusFilter = $request->input('status');
         if (is_string($statusFilter)) {
@@ -27,7 +128,7 @@ class AccountPayableController extends Controller
             $request->merge(['status' => $statusFilter]);
         }
 
-        $filters = $request->validate([
+        return $request->validate([
             'per_page' => ['nullable', 'integer', Rule::in([10, 25, 50, 100])],
             'status' => ['nullable', 'array'],
             'status.*' => ['required', Rule::in(['pending', 'partially_paid', 'paid', 'canceled'])],
@@ -40,13 +141,15 @@ class AccountPayableController extends Controller
             'to' => ['nullable', 'date', 'after_or_equal:from'],
             'search' => ['nullable', 'string', 'max:255'],
         ]);
-        $selectedStatuses = $filters['status'] ?? ['pending', 'partially_paid'];
+    }
 
+    private function accountQuery(Request $request, array $filters): Builder
+    {
+        $selectedStatuses = $filters['status'] ?? ['pending', 'partially_paid'];
         $query = AccountPayable::query()
             ->where('company_id', $request->user()->company_id)
-            ->with(['supplier', 'installments']);
-
-        $query->whereIn('status', $selectedStatuses);
+            ->with(['supplier', 'installments'])
+            ->whereIn('status', $selectedStatuses);
 
         if (! empty($filters['supplier_id'])) {
             $query->where('supplier_id', $filters['supplier_id']);
@@ -75,7 +178,7 @@ class AccountPayableController extends Controller
             });
         }
 
-        $accounts = $query
+        return $query
             ->orderByRaw(
                 "COALESCE(
                     (SELECT MIN(due_date) FROM payable_installments
@@ -86,17 +189,7 @@ class AccountPayableController extends Controller
                     accounts_payable.issue_date
                 ) ASC"
             )
-            ->orderBy('accounts_payable.id')
-            ->paginate((int) ($filters['per_page'] ?? 10))
-            ->withQueryString();
-
-        $suppliers = Supplier::query()
-            ->where('company_id', $request->user()->company_id)
-            ->where('active', true)
-            ->orderBy('name')
-            ->get();
-
-        return view('financial.accounts-payable.index', compact('accounts', 'suppliers', 'selectedStatuses'));
+            ->orderBy('accounts_payable.id');
     }
 
     public function create(Request $request)

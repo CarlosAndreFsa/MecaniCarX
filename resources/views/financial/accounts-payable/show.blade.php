@@ -19,23 +19,77 @@
         $canCancel = ! in_array($account->status, ['paid', 'canceled'], true) && $paidTotal <= 0;
     @endphp
 
-    <div class="px-4 md:px-8 py-6 space-y-6">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div class="min-w-0">
-                <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Conta a Pagar #{{ $account->id }}</h2>
-                <p class="text-sm text-gray-500 dark:text-gray-400 break-words">{{ $account->description }}</p>
+    <div class="-mt-4 sm:-mt-6 lg:-mt-8 px-4 md:px-8 pt-2 pb-6 space-y-4">
+        <div class="sticky top-0 z-30 -mx-4 md:-mx-8 px-4 md:px-8 pt-2 pb-3 bg-gray-50/95 dark:bg-slate-950/95 backdrop-blur border-b border-gray-200 dark:border-gray-700"
+             data-account-detail-header>
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="min-w-0">
+                    <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Conta a Pagar #{{ $account->id }}</h2>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 break-words">{{ $account->description }}</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <a href="{{ route('accounts-payable.index') }}" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-bold text-gray-700 dark:text-gray-200">Voltar</a>
+                    @if($canCancel)
+                        <form method="POST" action="{{ route('accounts-payable.cancel', $account) }}"
+                              onsubmit="return confirm('Cancelar esta conta a pagar?')">
+                            @csrf
+                            @method('PATCH')
+                            <button class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-bold">Cancelar conta</button>
+                        </form>
+                    @endif
+                </div>
             </div>
-            <div class="flex flex-wrap gap-2">
-                <a href="{{ route('accounts-payable.index') }}" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-bold text-gray-700 dark:text-gray-200">Voltar</a>
-                @if($canCancel)
-                    <form method="POST" action="{{ route('accounts-payable.cancel', $account) }}"
-                          onsubmit="return confirm('Cancelar esta conta a pagar?')">
-                        @csrf
-                        @method('PATCH')
-                        <button class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-bold">Cancelar conta</button>
-                    </form>
-                @endif
-            </div>
+
+            <section class="grid grid-cols-2 xl:grid-cols-4 gap-2 mt-3" data-account-summary>
+                <div class="bg-white dark:bg-gray-800 p-3 rounded-xl border border-gray-100 dark:border-gray-700">
+                    <p class="text-xs font-bold uppercase text-gray-500 dark:text-gray-400">Fornecedor</p>
+                    <p class="font-bold mt-1 text-gray-800 dark:text-gray-100">{{ $account->supplier?->name ?? 'Despesa sem fornecedor' }}</p>
+                    @if($account->supplier?->name_fantasy)
+                        <p class="text-sm text-gray-500 dark:text-gray-400">{{ $account->supplier->name_fantasy }}</p>
+                    @endif
+                    @if($account->supplier?->email)
+                        <p class="text-sm text-gray-500 dark:text-gray-400 break-all">{{ $account->supplier->email }}</p>
+                    @endif
+                </div>
+                <div class="bg-white dark:bg-gray-800 p-3 rounded-xl border border-gray-100 dark:border-gray-700">
+                    <p class="text-xs font-bold uppercase text-gray-500 dark:text-gray-400">Valor total</p>
+                    <p class="text-lg font-black text-orange-600 mt-1">R$ {{ number_format($account->total, 2, ',', '.') }}</p>
+                </div>
+                <div class="bg-white dark:bg-gray-800 p-3 rounded-xl border border-gray-100 dark:border-gray-700">
+                    <p class="text-xs font-bold uppercase text-gray-500 dark:text-gray-400">Total pago</p>
+                    <p class="text-lg font-black text-green-700 dark:text-green-400 mt-1">R$ {{ number_format($paidTotal, 2, ',', '.') }}</p>
+                </div>
+                <div class="bg-white dark:bg-gray-800 p-3 rounded-xl border border-gray-100 dark:border-gray-700">
+                    <p class="text-xs font-bold uppercase text-gray-500 dark:text-gray-400">Saldo em aberto</p>
+                    <p class="text-lg font-black text-gray-800 dark:text-gray-100 mt-1">R$ {{ number_format($balance, 2, ',', '.') }}</p>
+                </div>
+            </section>
+
+            <section class="mt-2 rounded-xl bg-white dark:bg-gray-800 px-3 py-2 border border-gray-100 dark:border-gray-700"
+                     data-account-details-summary>
+                <dl class="grid grid-cols-2 xl:grid-cols-4 gap-x-4 gap-y-2 text-sm">
+                    <div>
+                        <dt class="text-xs uppercase text-gray-500 dark:text-gray-400">Categoria</dt>
+                        <dd class="font-semibold text-gray-800 dark:text-gray-200">{{ $account->categoryLabel() }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs uppercase text-gray-500 dark:text-gray-400">Documento</dt>
+                        <dd class="font-semibold text-gray-800 dark:text-gray-200">{{ $account->document_number ?: '—' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs uppercase text-gray-500 dark:text-gray-400">Emissão</dt>
+                        <dd class="font-semibold text-gray-800 dark:text-gray-200">{{ $account->issue_date->format('d/m/Y') }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs uppercase text-gray-500 dark:text-gray-400">Status</dt>
+                        <dd>
+                            <span class="inline-flex mt-1 px-3 py-1 rounded-full text-xs font-bold {{ $statusColors[$account->status] ?? 'bg-gray-100 text-gray-700' }}">
+                                {{ $statusLabels[$account->status] ?? ucfirst($account->status) }}
+                            </span>
+                        </dd>
+                    </div>
+                </dl>
+            </section>
         </div>
 
         @if(session('success'))
@@ -51,54 +105,17 @@
             </div>
         @endif
 
-        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-100 dark:border-gray-700">
-                <p class="text-xs font-bold uppercase text-gray-500 dark:text-gray-400">Fornecedor</p>
-                <p class="font-bold mt-1 text-gray-800 dark:text-gray-100">{{ $account->supplier?->name ?? 'Despesa sem fornecedor' }}</p>
-                @if($account->supplier?->name_fantasy)
-                    <p class="text-sm text-gray-500 dark:text-gray-400">{{ $account->supplier->name_fantasy }}</p>
-                @endif
-                @if($account->supplier?->email)
-                    <p class="text-sm text-gray-500 dark:text-gray-400 break-all">{{ $account->supplier->email }}</p>
-                @endif
-            </div>
-            <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-100 dark:border-gray-700">
-                <p class="text-xs font-bold uppercase text-gray-500 dark:text-gray-400">Valor total</p>
-                <p class="text-xl font-black text-orange-600 mt-1">R$ {{ number_format($account->total, 2, ',', '.') }}</p>
-            </div>
-            <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-100 dark:border-gray-700">
-                <p class="text-xs font-bold uppercase text-gray-500 dark:text-gray-400">Total pago</p>
-                <p class="text-xl font-black text-green-700 dark:text-green-400 mt-1">R$ {{ number_format($paidTotal, 2, ',', '.') }}</p>
-            </div>
-            <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-100 dark:border-gray-700">
-                <p class="text-xs font-bold uppercase text-gray-500 dark:text-gray-400">Saldo em aberto</p>
-                <p class="text-xl font-black text-gray-800 dark:text-gray-100 mt-1">R$ {{ number_format($balance, 2, ',', '.') }}</p>
-            </div>
-        </section>
-
-        <section class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-100 dark:border-gray-700">
-            <h3 class="font-black text-gray-800 dark:text-gray-100 mb-4">Informações da conta</h3>
-            <dl class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 text-sm">
-                <div><dt class="text-xs uppercase text-gray-500 dark:text-gray-400">Categoria</dt><dd class="font-semibold text-gray-800 dark:text-gray-200">{{ ucfirst(str_replace('_', ' ', $account->category)) }}</dd></div>
-                <div><dt class="text-xs uppercase text-gray-500 dark:text-gray-400">Documento</dt><dd class="font-semibold text-gray-800 dark:text-gray-200">{{ $account->document_number ?: '—' }}</dd></div>
-                <div><dt class="text-xs uppercase text-gray-500 dark:text-gray-400">Emissão</dt><dd class="font-semibold text-gray-800 dark:text-gray-200">{{ $account->issue_date->format('d/m/Y') }}</dd></div>
-                <div>
-                    <dt class="text-xs uppercase text-gray-500 dark:text-gray-400">Status</dt>
-                    <dd><span class="inline-flex mt-1 px-3 py-1 rounded-full text-xs font-bold {{ $statusColors[$account->status] ?? 'bg-gray-100 text-gray-700' }}">{{ $statusLabels[$account->status] ?? ucfirst($account->status) }}</span></dd>
-                </div>
-                @if($account->notes)
-                    <div class="sm:col-span-2 xl:col-span-4">
-                        <dt class="text-xs uppercase text-gray-500 dark:text-gray-400">Observações</dt>
-                        <dd class="text-gray-800 dark:text-gray-200 whitespace-pre-line">{{ $account->notes }}</dd>
-                    </div>
-                @endif
-            </dl>
-        </section>
+        @if($account->notes)
+            <section class="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-100 dark:border-gray-700">
+                <h3 class="text-xs font-bold uppercase text-gray-500 dark:text-gray-400">Observações</h3>
+                <p class="mt-1 text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line">{{ $account->notes }}</p>
+            </section>
+        @endif
 
         <section id="parcelas" class="space-y-3">
             <div>
                 <h3 class="text-lg font-black text-gray-800 dark:text-gray-100">Parcelas e pagamentos</h3>
-                <p class="text-sm text-gray-500 dark:text-gray-400">Registre pagamentos parciais ou quite cada parcela. Juros e multa são armazenados juntos conforme a tabela.</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Registre pagamentos parciais ou quite cada parcela. Juros e multa são armazenados juntos conforme a pagamento.</p>
             </div>
 
             <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 overflow-x-auto">
@@ -144,7 +161,7 @@
                                             @csrf
                                             <div class="grid grid-cols-2 gap-2">
                                                 <div>
-                                                    <label for="paid-amount-{{ $installment->id }}" class="block text-xs font-bold text-gray-600 dark:text-gray-300">Valor pago</label>
+                                                    <label for="paid-amount-{{ $installment->id }}" class="block text-xs font-bold text-gray-600 dark:text-gray-300">Valor a pagar</label>
                                                     <input id="paid-amount-{{ $installment->id }}" type="number" name="paid_amount" min="0.01" step="0.01"
                                                            max="{{ number_format($installmentBalance, 2, '.', '') }}"
                                                            value="{{ number_format($installmentBalance, 2, '.', '') }}" required data-paid-input
@@ -219,9 +236,7 @@
                     </tbody>
                 </table>
             </div>
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-                O campo <code>interest_fine</code> armazena juros e multa juntos; o desconto é registrado separadamente.
-            </p>
+
         </section>
     </div>
 

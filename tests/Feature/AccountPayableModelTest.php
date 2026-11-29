@@ -42,6 +42,25 @@ class AccountPayableModelTest extends TestCase
     }
 
     #[Test]
+    public function account_categories_have_portuguese_display_labels(): void
+    {
+        $account = new AccountPayable;
+        $labels = [
+            'parts' => 'Peças',
+            'utilities' => 'Contas de consumo',
+            'rent' => 'Aluguel',
+            'payroll' => 'Folha de pagamento',
+            'taxes' => 'Impostos',
+            'other' => 'Outros',
+        ];
+
+        foreach ($labels as $category => $label) {
+            $account->category = $category;
+            $this->assertSame($label, $account->categoryLabel());
+        }
+    }
+
+    #[Test]
     public function account_status_tracks_partial_and_complete_payments_but_preserves_cancellation(): void
     {
         $company = Company::factory()->create();

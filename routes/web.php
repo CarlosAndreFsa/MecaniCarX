@@ -135,6 +135,11 @@ Route::middleware(['auth', 'company', 'active', 'password.changed', 'role:admin,
     ->name('accounts-payable.')
     ->group(function () {
         Route::get('/', [AccountPayableController::class, 'index'])->name('index');
+        Route::get('/create', [AccountPayableController::class, 'create'])->name('create');
+        Route::post('/', [AccountPayableController::class, 'store'])->name('store');
+        Route::get('/export/csv', [AccountPayableController::class, 'exportCsv'])->name('export.csv');
+        Route::get('/export/pdf', [AccountPayableController::class, 'exportPdf'])->name('export.pdf');
+        Route::get('/print', [AccountPayableController::class, 'print'])->name('print');
         Route::post('/bulk-pay', [AccountPayableController::class, 'bulkPay'])->name('bulk-pay');
         Route::post('/installments/{installment}/pay', [AccountPayableController::class, 'pay'])->name('installments.pay');
         Route::patch('/installments/{installment}/cancel-payment', [AccountPayableController::class, 'cancelPayment'])->name('installments.cancel-payment');

@@ -65,10 +65,128 @@ class AccountPayableSettlementTest extends TestCase
             ->assertSee('data-all-statuses', false)
             ->assertSee('data-sticky-financial-actions', false)
             ->assertSee('sticky top-0', false)
+            ->assertSee(route('accounts-payable.export.csv'), false)
+            ->assertSee(route('accounts-payable.export.pdf'), false)
+            ->assertSee(route('accounts-payable.print'), false)
+            ->assertSee(route('accounts-payable.create'), false)
             ->assertDontSee('>Pagar</a>', false)
             ->assertDontSee('#parcela-', false)
             ->assertSee('Ver')
+            ->assertSee('Contas a Pagar')
             ->assertSee(route('accounts-payable.show', $earlierAccount), false);
+    }
+
+    #[Test]
+    public function admin_can_open_the_new_account_form_and_create_installments(): void
+    {
+        $company = Company::factory()->create();
+        $admin = User::factory()->for($company)->create([
+            'role' => 'admin',
+            'active' => true,
+        ]);
+        $supplier = Supplier::factory()->for($company)->create(['name' => 'Fornecedor para pagar']);
+
+        $this->actingAs($admin)
+            ->get(route('accounts-payable.create'))
+            ->assertOk()
+            ->assertSee('Nova Conta a Pagar')
+            ->assertSee('name="supplier_id"', false)
+            ->assertSee('name="first_due_date"', false)
+            ->assertSee('Fornecedor para pagar');
+
+        $response = $this->post(route('accounts-payable.store'), [
+            'supplier_id' => $supplier->id,
+            'category' => 'parts',
+            'document_number' => 'NF-100',
+            'description' => 'Compra de peças',
+            'issue_date' => '2026-11-29',
+            'total' => 100.01,
+            'installments_count' => 3,
+            'first_due_date' => '2026-12-15',
+            'notes' => 'Pagamento parcelado',
+        ]);
+
+        $account = AccountPayable::query()->where('description', 'Compra de peças')->firstOrFail();
+
+        $response
+            ->assertRedirect(route('accounts-payable.show', $account))
+            ->assertSessionHas('success', 'Conta a pagar criada com sucesso.');
+
+        $this->assertDatabaseHas('accounts_payable', [
+            'id' => $account->id,
+            'company_id' => $company->id,
+            'supplier_id' => $supplier->id,
+            'created_by' => $admin->id,
+            'status' => 'pending',
+        ]);
+        $this->assertDatabaseHas('payable_installments', [
+            'account_payable_id' => $account->id,
+            'number' => 1,
+            'amount' => 33.34,
+            'status' => 'pending',
+        ]);
+        $this->assertDatabaseHas('payable_installments', [
+            'account_payable_id' => $account->id,
+            'number' => 3,
+            'amount' => 33.33,
+            'status' => 'pending',
+        ]);
+
+        $installments = $account->installments()->orderBy('number')->get();
+        $this->assertSame('2026-12-15', $installments[0]->due_date->toDateString());
+        $this->assertSame('2027-01-15', $installments[1]->due_date->toDateString());
+        $this->assertSame('2027-02-15', $installments[2]->due_date->toDateString());
+    }
+
+    #[Test]
+    public function payable_print_and_export_actions_respect_the_selected_filters(): void
+    {
+        $company = Company::factory()->create();
+        $admin = User::factory()->for($company)->create([
+            'role' => 'admin',
+            'active' => true,
+        ]);
+        $account = AccountPayable::factory()->for($company)->create([
+            'description' => 'Conta do relatório',
+        ]);
+        $account->installments()->create([
+            'number' => 1,
+            'due_date' => '2026-12-10',
+            'amount' => 125,
+        ]);
+
+        $otherCompany = Company::factory()->create();
+        $otherAccount = AccountPayable::factory()->for($otherCompany)->create([
+            'description' => 'Conta de outra empresa',
+        ]);
+        $otherAccount->installments()->create([
+            'number' => 1,
+            'due_date' => '2026-12-10',
+            'amount' => 300,
+        ]);
+
+        $filters = [
+            'search' => 'Conta do relatório',
+            'status' => ['all'],
+        ];
+
+        $this->actingAs($admin)
+            ->get(route('accounts-payable.print', $filters))
+            ->assertOk()
+            ->assertSee('Conta do relatório')
+            ->assertDontSee('Conta de outra empresa');
+
+        $this->get(route('accounts-payable.print', array_merge($filters, ['format' => 'thermal'])))
+            ->assertOk()
+            ->assertSee('80mm auto');
+
+        $this->get(route('accounts-payable.export.csv', $filters))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $this->get(route('accounts-payable.export.pdf', $filters))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
     }
 
     #[Test]
@@ -245,7 +363,14 @@ class AccountPayableSettlementTest extends TestCase
         $this->actingAs($admin)
             ->get(route('accounts-payable.show', $account))
             ->assertOk()
+            ->assertSee('data-account-detail-header', false)
+            ->assertSee('data-account-summary', false)
+            ->assertSee('data-account-details-summary', false)
+            ->assertSeeInOrder(['data-account-detail-header', 'data-account-summary', 'data-account-details-summary'], false)
+            ->assertSee('sticky top-0', false)
+            ->assertSee('Voltar')
             ->assertSee('Fornecedor detalhado')
+            ->assertSee('Categoria')
             ->assertSee('Juros e multa')
             ->assertSee('name="interest_fine"', false)
             ->assertSee('name="discount"', false);

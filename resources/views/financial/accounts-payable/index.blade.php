@@ -15,9 +15,33 @@
     @endphp
 
     <div class="px-4 md:px-8 py-6 space-y-6">
-        <div>
-            <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Contas a Pagar</h2>
-            <p class="text-sm text-gray-500 dark:text-gray-400">Consulte e filtre as contas; acesse os detalhes em “Ver” ou selecione parcelas para baixa em lote.</p>
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Contas a Pagar</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Consulte e filtre as contas; acesse os detalhes em “Ver” ou selecione parcelas para baixa em lote.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('accounts-payable.print', request()->query()) }}" target="_blank" rel="noopener"
+                   class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-bold text-gray-700 dark:text-gray-200">
+                    Imprimir
+                </a>
+                <a href="{{ route('accounts-payable.print', array_merge(request()->query(), ['format' => 'thermal'])) }}" target="_blank" rel="noopener"
+                   class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-bold text-gray-700 dark:text-gray-200">
+                    Térmica 80 mm
+                </a>
+                <a href="{{ route('accounts-payable.export.csv', request()->query()) }}"
+                   class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-bold text-gray-700 dark:text-gray-200">
+                    CSV
+                </a>
+                <a href="{{ route('accounts-payable.export.pdf', request()->query()) }}" target="_blank" rel="noopener"
+                   class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-bold text-gray-700 dark:text-gray-200">
+                    PDF
+                </a>
+                <a href="{{ route('accounts-payable.create') }}"
+                   class="px-5 py-2 bg-orange-600 text-white rounded-xl hover:bg-orange-700 text-sm font-bold shadow-sm">
+                    + Nova conta
+                </a>
+            </div>
         </div>
 
         @if(session('success'))
@@ -262,7 +286,7 @@
                                 </td>
                                 <td class="p-4">
                                     <div class="font-bold text-gray-800 dark:text-gray-100">{{ $account->description }}</div>
-                                    <div class="text-xs text-gray-500 dark:text-gray-400">{{ $account->document_number ?: 'Sem documento' }} · {{ $account->category }}</div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">{{ $account->document_number ?: 'Sem documento' }} · {{ $account->categoryLabel() }}</div>
                                 </td>
                                 <td class="p-4 text-sm text-gray-700 dark:text-gray-300">{{ $account->supplier?->name ?? '—' }}</td>
                                 <td class="p-4 text-sm text-gray-700 dark:text-gray-300">{{ $displayInstallment ? $displayInstallment->number.'/'.$account->installments->count().' · '.$displayInstallment->due_date->format('d/m/Y') : '—' }}</td>
