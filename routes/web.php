@@ -21,7 +21,7 @@ use Illuminate\Validation\Rules\Password;
 
 Route::view('/', 'home')->name('home');
 
-Route::middleware(['auth', 'password.changed'])->get('/dashboard', [DashboardController::class, 'index'])
+Route::middleware(['auth', 'company', 'active', 'password.changed'])->get('/dashboard', [DashboardController::class, 'index'])
     ->name('dashboard');
 
 Route::middleware(['auth'])->group(function () {
