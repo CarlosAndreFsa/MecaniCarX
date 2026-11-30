@@ -50,9 +50,11 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'active' => 'boolean',
             'password_must_be_changed' => 'boolean',
         ];
     }
+
     public function company() 
     {
         return $this->belongsTo(Company::class);        

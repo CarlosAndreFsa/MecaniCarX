@@ -167,7 +167,10 @@
                         </svg>
                     </button>
                     <div x-show="open && sidebarOpen" x-cloak class="mt-1 ml-9 space-y-1">
-                        @if (auth()->user()->role !== 'client')
+                        @if (auth()->user()->role === 'super-admin')
+                            <a href="{{ route('companies.index') }}"
+                                class="block rounded-md p-2 text-sm text-slate-600 transition-colors hover:bg-gray-100 hover:text-orange-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-orange-300 {{ request()->routeIs('companies.*') ? 'text-orange-700 dark:text-orange-300' : '' }}">Empresas</a>
+                        @elseif (in_array(auth()->user()->role, ['admin', 'employee']))
                             <a href="{{ route('company.show') }}"
                                 class="block rounded-md p-2 text-sm text-slate-600 transition-colors hover:bg-gray-100 hover:text-orange-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-orange-300">Minha Empresa</a>
                         @endif

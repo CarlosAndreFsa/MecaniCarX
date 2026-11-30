@@ -18,7 +18,16 @@ class Company extends Model
         'phone',
         'website',
         'logo',
+        'active',
+        'blocked_reason',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'active' => 'boolean',
+        ];
+    }
 
     public function address(): MorphOne
     {

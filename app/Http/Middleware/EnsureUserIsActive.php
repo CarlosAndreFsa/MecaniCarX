@@ -15,10 +15,18 @@ class EnsureUserIsActive
      */
     public function handle(Request $request, Closure $next): Response
     {
-         $user = $request->user();
+        $user = $request->user();
 
         if (! $user || ! $user->active) {
             abort(403, 'Usuário inativo.');
+        }
+
+        if ($user->role !== 'super-admin') {
+            $user->loadMissing('company');
+
+            if (! $user->company?->active) {
+                abort(403, 'A empresa vinculada está bloqueada. Entre em contato com o suporte.');
+            }
         }
 
         return $next($request);
