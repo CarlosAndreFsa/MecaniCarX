@@ -29,6 +29,7 @@ class DatabaseSeeder extends Seeder
             SupplierSeeder::class,
             CustomerSeeder::class,
             AccountPayableSeeder::class,
+            AccountReceivableSeeder::class,
         ]);
     }
 }
