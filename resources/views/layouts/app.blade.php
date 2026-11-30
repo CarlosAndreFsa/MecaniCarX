@@ -121,7 +121,7 @@
                 </div>
 
                 @if (in_array(auth()->user()->role, ['admin', 'super-admin']))
-                    <div x-data="{ open: {{ request()->routeIs('accounts-receivable.*') ? 'true' : 'false' }} }">
+                    <div x-data="{ open: {{ request()->routeIs('accounts-receivable.*', 'accounts-payable.*') ? 'true' : 'false' }} }">
                         <button @click="open = !open; sidebarOpen = true"
                             class="w-full flex items-center justify-between p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition group">
                             <div class="flex items-center">
@@ -140,6 +140,10 @@
                             <a href="{{ route('accounts-receivable.index') }}"
                                 class="block rounded-md p-2 text-sm text-slate-600 transition-colors hover:bg-gray-100 hover:text-orange-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-orange-300 {{ request()->routeIs('accounts-receivable.*') ? 'text-orange-700 dark:text-orange-300' : '' }}">
                                 Contas a Receber
+                            </a>
+                            <a href="{{ route('accounts-payable.index') }}"
+                                class="block rounded-md p-2 text-sm text-slate-600 transition-colors hover:bg-gray-100 hover:text-orange-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-orange-300 {{ request()->routeIs('accounts-payable.*') ? 'text-orange-700 dark:text-orange-300' : '' }}">
+                                Contas a Pagar
                             </a>
                         </div>
                     </div>

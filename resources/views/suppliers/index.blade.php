@@ -153,36 +153,25 @@
             </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <p class="text-sm text-gray-500 dark:text-gray-400 text-center sm:text-left">
-                @if($suppliers->total())
-                    Exibindo {{ $suppliers->firstItem() }}–{{ $suppliers->lastItem() }} de {{ $suppliers->total() }} fornecedores
-                @else
-                    Nenhum fornecedor para exibir
-                @endif
-            </p>
-
+        @if(method_exists($suppliers, 'links'))
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-2">
             <form id="supplier-page-size-form" method="GET" action="{{ route('suppliers.index') }}"
-                  class="flex items-center justify-center gap-2 text-sm">
-                @if(request()->filled('search'))
-                    <input type="hidden" name="search" value="{{ request('search') }}">
-                @endif
-                @if(request()->has('status'))
-                    <input type="hidden" name="status" value="{{ request('status') }}">
-                @endif
-                <label for="supplier-page-size" class="font-bold text-gray-600 dark:text-gray-300">Registros por página</label>
+                  class="flex items-center gap-3 text-sm text-gray-600 dark:text-gray-300">
+                <input type="hidden" name="search" value="{{ request('search') }}">
+                <input type="hidden" name="status" value="{{ request('status') }}">
+                <label for="supplier-page-size" class="whitespace-nowrap">Exibir registros:</label>
                 <select id="supplier-page-size" name="per_page" onchange="this.form.submit()"
-                        class="rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900">
+                        class="rounded-xl border-gray-200 bg-white text-gray-700 focus:border-orange-500 focus:ring-orange-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
                     @foreach([10, 25, 50, 100] as $pageSize)
                         <option value="{{ $pageSize }}" @selected((int) request('per_page', 10) === $pageSize)>{{ $pageSize }}</option>
                     @endforeach
                 </select>
             </form>
+            <div>
+                {{ $suppliers->links() }}
+            </div>
         </div>
-
-        <div class="w-full overflow-x-auto">
-            {{ $suppliers->links() }}
-        </div>
+        @endif
     </div>
 
     <script>

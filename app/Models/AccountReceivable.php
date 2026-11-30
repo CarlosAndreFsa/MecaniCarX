@@ -51,12 +51,26 @@ class AccountReceivable extends Model
 
     public function refreshStatus(): void
     {
-        $totalPaid = (float) $this->installments()->sum('received_amount');
+        $installments = $this->installments()->get([
+            'amount',
+            'interest',
+            'fine',
+            'discount',
+            'received_amount',
+        ]);
+        $totalDueCents = $installments->sum(fn (ReceivableInstallment $installment) => max(
+            0,
+            (int) round((float) $installment->amount * 100)
+                + (int) round((float) $installment->interest * 100)
+                + (int) round((float) $installment->fine * 100)
+                - (int) round((float) $installment->discount * 100),
+        ));
+        $totalReceivedCents = $installments->sum(fn (ReceivableInstallment $installment) => (int) round((float) $installment->received_amount * 100));
 
         $status = 'pending';
-        if ((float) $this->total <= $totalPaid) {
+        if ($totalDueCents <= $totalReceivedCents) {
             $status = 'paid';
-        } elseif ($totalPaid > 0) {
+        } elseif ($totalReceivedCents > 0) {
             $status = 'partially_paid';
         }
 

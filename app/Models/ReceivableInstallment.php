@@ -12,6 +12,9 @@ class ReceivableInstallment extends Model
         'number',
         'due_date',
         'amount',
+        'interest',
+        'fine',
+        'discount',
         'received_amount',
         'status',
         'payment_method',
@@ -25,6 +28,9 @@ class ReceivableInstallment extends Model
             'due_date' => 'date',
             'paid_at' => 'datetime',
             'amount' => 'decimal:2',
+            'interest' => 'decimal:2',
+            'fine' => 'decimal:2',
+            'discount' => 'decimal:2',
             'received_amount' => 'decimal:2',
         ];
     }

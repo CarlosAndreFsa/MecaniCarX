@@ -7,11 +7,15 @@
     <table class="w-full text-left">
         <thead class="bg-gray-50 dark:bg-gray-900/30">
             <tr>
+                <th class="p-4 text-xs uppercase text-gray-500">Selecionar</th>
                 <th class="p-4 text-xs uppercase text-gray-500">Conta / Parcela</th>
                 <th class="p-4 text-xs uppercase text-gray-500">Cliente</th>
                 <th class="p-4 text-xs uppercase text-gray-500">Origem</th>
                 <th class="p-4 text-xs uppercase text-gray-500">Vencimento</th>
-                <th class="p-4 text-xs uppercase text-gray-500">Valor da parcela</th>
+                <th class="p-4 text-xs uppercase text-gray-500">Valor base</th>
+                <th class="p-4 text-xs uppercase text-gray-500">Juros</th>
+                <th class="p-4 text-xs uppercase text-gray-500">Multa</th>
+                <th class="p-4 text-xs uppercase text-gray-500">Desconto</th>
                 <th class="p-4 text-xs uppercase text-gray-500">Recebido</th>
                 <th class="p-4 text-xs uppercase text-gray-500">Saldo</th>
                 <th class="p-4 text-xs uppercase text-gray-500">Status</th>
@@ -27,10 +31,25 @@
                         : $labels[$installment->status];
                     $statusColor = $installment->received_amount > 0 && $installment->status === 'pending'
                         ? 'bg-blue-100 text-blue-700'
-                        : $colors[$installment->status];
-                    $balance = max(0, (float) $installment->amount - (float) $installment->received_amount);
+                        : ($colors[$installment->status] ?? 'bg-gray-100 text-gray-700');
+                    $amountDue = max(
+                        0,
+                        (float) $installment->amount
+                            + (float) $installment->interest
+                            + (float) $installment->fine
+                            - (float) $installment->discount,
+                    );
+                    $balance = max(0, $amountDue - (float) $installment->received_amount);
                 @endphp
                 <tr data-installment-row="{{ $installment->id }}">
+                    <td class="p-4">
+                        @if($installment->status === 'pending' && in_array($account->status, ['pending', 'partially_paid'], true) && $balance > 0)
+                            <input type="checkbox" name="installment_ids[]" value="{{ $installment->id }}"
+                                   form="bulk-receive-form" data-receivable-amount="{{ number_format($balance, 2, '.', '') }}"
+                                   aria-label="Selecionar parcela {{ $installment->number }} da conta {{ $account->id }}"
+                                   class="rounded border-gray-300 text-orange-600 focus:ring-orange-500">
+                        @endif
+                    </td>
                     <td class="p-4 font-bold text-gray-800 dark:text-gray-200">
                         #{{ $account->id }} <span class="text-xs text-gray-500">{{ $installment->number }}/{{ $account->installments->count() }}</span>
                     </td>
@@ -49,6 +68,9 @@
                         {{ $installment->due_date->format('d/m/Y') }}
                     </td>
                     <td class="p-4 font-mono font-bold">R$ {{ number_format($installment->amount, 2, ',', '.') }}</td>
+                    <td class="p-4 font-mono">R$ {{ number_format($installment->interest, 2, ',', '.') }}</td>
+                    <td class="p-4 font-mono">R$ {{ number_format($installment->fine, 2, ',', '.') }}</td>
+                    <td class="p-4 font-mono">R$ {{ number_format($installment->discount, 2, ',', '.') }}</td>
                     <td class="p-4 font-mono text-green-700">R$ {{ number_format($installment->received_amount, 2, ',', '.') }}</td>
                     <td class="p-4 font-mono">R$ {{ number_format($balance, 2, ',', '.') }}</td>
                     <td class="p-4">
@@ -61,7 +83,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="9" class="p-10 text-center text-gray-500">Nenhuma parcela encontrada.</td></tr>
+                <tr><td colspan="13" class="p-10 text-center text-gray-500">Nenhuma parcela encontrada.</td></tr>
             @endforelse
         </tbody>
     </table>

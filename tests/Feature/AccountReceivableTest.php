@@ -105,14 +105,19 @@ class AccountReceivableTest extends TestCase
             'first_due_date' => '2026-12-10',
         ]);
 
-        $response = $this->actingAs($admin)->get(route('accounts-receivable.index', [
-            'customer_id' => $customer->id,
-            'group_by' => 'customer',
-        ]));
+        $response = $this->actingAs($admin)
+            ->withSession(['success' => 'Filtros aplicados com sucesso.'])
+            ->get(route('accounts-receivable.index', [
+                'customer_id' => $customer->id,
+                'group_by' => 'customer',
+            ]));
 
         $response->assertOk();
         $response->assertSee('Cliente Agrupado');
         $response->assertSee('10/12/2026');
+        $response->assertSee('Filtros aplicados com sucesso.')
+            ->assertSee('setTimeout(() => show = false, 3000)', false)
+            ->assertSee('aria-label="Fechar notificação"', false);
     }
 
     #[Test]
@@ -138,6 +143,156 @@ class AccountReceivableTest extends TestCase
             ->get(route('accounts-receivable.export.csv'))
             ->assertOk()
             ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $this->actingAs($admin)
+            ->get(route('accounts-receivable.print'))
+            ->assertOk()
+            ->assertSee('Juros')
+            ->assertSee('Multa')
+            ->assertSee('Desconto')
+            ->assertSee('Valor devido')
+            ->assertSee('Saldo');
+    }
+
+    #[Test]
+    public function receivable_details_keep_the_sticky_summary_and_delivery_actions(): void
+    {
+        $company = Company::factory()->create();
+        $admin = User::factory()->for($company)->create([
+            'role' => 'admin',
+            'active' => true,
+        ]);
+        $customer = Customer::factory()->for($company)->create([
+            'phone' => '11999998888',
+        ]);
+
+        $this->actingAs($admin)->post(route('accounts-receivable.store'), [
+            'customer_id' => $customer->id,
+            'description' => 'Conta para conferir detalhes',
+            'issue_date' => '2026-11-23',
+            'total' => 100,
+            'installments_count' => 1,
+            'first_due_date' => '2026-11-23',
+        ]);
+        $account = AccountReceivable::firstOrFail();
+
+        $this->actingAs($admin)
+            ->withSession(['success' => 'Recebimento concluído.'])
+            ->get(route('accounts-receivable.show', $account))
+            ->assertOk()
+            ->assertSee('Recebimento concluído.')
+            ->assertSee('setTimeout(() => show = false, 3000)', false)
+            ->assertSee('aria-label="Fechar notificação"', false)
+            ->assertSee('data-account-detail-header', false)
+            ->assertSee('data-account-summary', false)
+            ->assertSee('data-account-details-summary', false)
+            ->assertSee('md:ml-auto md:w-auto md:max-w-3xl md:shrink-0 md:justify-end', false)
+            ->assertSee('class="space-y-2"', false)
+            ->assertSee('class="grid grid-cols-2 gap-2"', false)
+            ->assertSee('class="w-full px-3 py-2 bg-green-600', false)
+            ->assertSee(route('accounts-receivable.export.pdf', ['customer_id' => $customer->id]), false)
+            ->assertSee(route('accounts-receivable.send-email'), false)
+            ->assertSee('WhatsApp')
+            ->assertSee('Registrar recebimento')
+            ->assertSee('name="interest"', false)
+            ->assertSee('name="fine"', false)
+            ->assertSee('name="discount"', false)
+            ->assertSee('name="paid_at"', false);
+    }
+
+    #[Test]
+    public function receiving_adjustments_are_saved_and_used_to_calculate_the_remaining_balance(): void
+    {
+        $company = Company::factory()->create();
+        $admin = User::factory()->for($company)->create([
+            'role' => 'admin',
+            'active' => true,
+        ]);
+        $customer = Customer::factory()->for($company)->create();
+
+        $this->actingAs($admin)->post(route('accounts-receivable.store'), [
+            'customer_id' => $customer->id,
+            'description' => 'Conta com encargos',
+            'issue_date' => '2026-11-23',
+            'total' => 100,
+            'installments_count' => 1,
+            'first_due_date' => '2026-11-23',
+        ]);
+        $account = AccountReceivable::firstOrFail();
+        $installment = $account->installments()->firstOrFail();
+
+        $this->actingAs($admin)->post(route('accounts-receivable.installments.receive', $installment), [
+            'received_amount' => 80,
+            'interest' => 5,
+            'fine' => 10,
+            'discount' => 15,
+            'payment_method' => 'pix',
+        ]);
+
+        $this->assertDatabaseHas('receivable_installments', [
+            'id' => $installment->id,
+            'interest' => 5,
+            'fine' => 10,
+            'discount' => 15,
+            'received_amount' => 80,
+            'status' => 'pending',
+        ]);
+        $this->assertSame('partially_paid', $account->fresh()->status);
+
+        $this->actingAs($admin)->post(route('accounts-receivable.installments.receive', $installment), [
+            'received_amount' => 20,
+            'interest' => 5,
+            'fine' => 10,
+            'discount' => 15,
+            'payment_method' => 'cash',
+        ]);
+
+        $this->assertDatabaseHas('receivable_installments', [
+            'id' => $installment->id,
+            'received_amount' => 100,
+            'status' => 'paid',
+        ]);
+        $this->assertSame('paid', $account->fresh()->status);
+    }
+
+    #[Test]
+    public function discount_can_clear_the_remaining_balance_without_an_additional_cash_receipt(): void
+    {
+        $company = Company::factory()->create();
+        $admin = User::factory()->for($company)->create([
+            'role' => 'admin',
+            'active' => true,
+        ]);
+        $customer = Customer::factory()->for($company)->create();
+
+        $this->actingAs($admin)->post(route('accounts-receivable.store'), [
+            'customer_id' => $customer->id,
+            'description' => 'Conta com desconto de quitação',
+            'issue_date' => '2026-11-23',
+            'total' => 100,
+            'installments_count' => 1,
+            'first_due_date' => '2026-11-23',
+        ]);
+        $account = AccountReceivable::firstOrFail();
+        $installment = $account->installments()->firstOrFail();
+
+        $this->actingAs($admin)->post(route('accounts-receivable.installments.receive', $installment), [
+            'received_amount' => 50,
+            'payment_method' => 'cash',
+        ]);
+        $this->actingAs($admin)->post(route('accounts-receivable.installments.receive', $installment), [
+            'received_amount' => 0,
+            'discount' => 50,
+            'payment_method' => 'cash',
+        ]);
+
+        $this->assertDatabaseHas('receivable_installments', [
+            'id' => $installment->id,
+            'discount' => 50,
+            'received_amount' => 50,
+            'status' => 'paid',
+        ]);
+        $this->assertSame('paid', $account->fresh()->status);
     }
 
     #[Test]
@@ -251,7 +406,7 @@ class AccountReceivableTest extends TestCase
     }
 
     #[Test]
-    public function ungrouped_list_shows_all_accounts_without_pagination(): void
+    public function ungrouped_list_is_paginated_and_page_size_is_configurable(): void
     {
         $company = Company::factory()->create();
         $admin = User::factory()->for($company)->create([
@@ -280,11 +435,125 @@ class AccountReceivableTest extends TestCase
         $response = $this->actingAs($admin)
             ->get(route('accounts-receivable.index', ['group_by' => '']));
 
-        $response->assertOk();
-        for ($number = 1; $number <= 17; $number++) {
-            $response->assertSee('#' . $number);
-        }
-        $response->assertDontSee('pagination');
+        $response->assertOk()
+            ->assertSee('#1')
+            ->assertSee('#10')
+            ->assertDontSee('#11')
+            ->assertSee('aria-label="Pagination Navigation"', false);
+        $this->assertSame(10, substr_count($response->getContent(), 'data-installment-row='));
+        $this->assertLessThan(
+            strpos($response->getContent(), 'id="per-page"'),
+            strpos($response->getContent(), 'data-installment-row='),
+        );
+
+        $response = $this->actingAs($admin)
+            ->get(route('accounts-receivable.index', ['group_by' => '', 'per_page' => 25]));
+
+        $response->assertOk()->assertSee('#17');
+        $this->assertSame(17, substr_count($response->getContent(), 'data-installment-row='));
+    }
+
+    #[Test]
+    public function bulk_receive_settles_only_selected_installments_and_preserves_partial_receipts(): void
+    {
+        $company = Company::factory()->create();
+        $admin = User::factory()->for($company)->create([
+            'role' => 'admin',
+            'active' => true,
+        ]);
+        $customer = Customer::factory()->for($company)->create();
+
+        $this->actingAs($admin)->post(route('accounts-receivable.store'), [
+            'customer_id' => $customer->id,
+            'description' => 'Conta para baixa em lote',
+            'issue_date' => '2026-11-23',
+            'total' => 300,
+            'installments_count' => 3,
+            'first_due_date' => '2026-11-23',
+        ]);
+
+        $account = AccountReceivable::firstOrFail();
+        $installments = $account->installments;
+        $installments[1]->update([
+            'interest' => 20,
+            'fine' => 10,
+            'discount' => 5,
+        ]);
+
+        $this->actingAs($admin)->post(route('accounts-receivable.installments.receive', $installments[0]), [
+            'received_amount' => 30,
+            'payment_method' => 'cash',
+        ]);
+
+        $response = $this->actingAs($admin)->post(route('accounts-receivable.bulk-receive'), [
+            'installment_ids' => [$installments[1]->id],
+            'payment_method' => 'pix',
+            'paid_at' => '2026-12-01',
+        ]);
+
+        $response->assertRedirect(route('accounts-receivable.index'));
+        $this->assertDatabaseHas('receivable_installments', [
+            'id' => $installments[0]->id,
+            'status' => 'pending',
+            'received_amount' => 30,
+            'payment_method' => 'cash',
+        ]);
+        $this->assertDatabaseHas('receivable_installments', [
+            'id' => $installments[1]->id,
+            'status' => 'paid',
+            'received_amount' => 125,
+            'payment_method' => 'pix',
+            'interest' => 20,
+            'fine' => 10,
+            'discount' => 5,
+        ]);
+        $this->assertDatabaseHas('receivable_installments', [
+            'id' => $installments[2]->id,
+            'status' => 'pending',
+            'received_amount' => 0,
+        ]);
+        $this->assertSame('2026-12-01', $installments[1]->fresh()->paid_at->toDateString());
+        $this->assertSame('partially_paid', $account->fresh()->status);
+    }
+
+    #[Test]
+    public function bulk_receive_rejects_installments_from_another_company(): void
+    {
+        $company = Company::factory()->create();
+        $admin = User::factory()->for($company)->create([
+            'role' => 'admin',
+            'active' => true,
+        ]);
+        $otherCompany = Company::factory()->create();
+        $otherCustomer = Customer::factory()->for($otherCompany)->create();
+        $otherAccount = AccountReceivable::create([
+            'company_id' => $otherCompany->id,
+            'customer_id' => $otherCustomer->id,
+            'description' => 'Conta de outra empresa',
+            'issue_date' => '2026-11-23',
+            'total' => 100,
+            'status' => 'pending',
+        ]);
+        $otherInstallment = $otherAccount->installments()->create([
+            'number' => 1,
+            'due_date' => '2026-11-23',
+            'amount' => 100,
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('accounts-receivable.index'))
+            ->post(route('accounts-receivable.bulk-receive'), [
+                'installment_ids' => [$otherInstallment->id],
+                'payment_method' => 'pix',
+                'paid_at' => '2026-12-01',
+            ])
+            ->assertSessionHasErrors('installment_ids');
+
+        $this->assertDatabaseHas('receivable_installments', [
+            'id' => $otherInstallment->id,
+            'status' => 'pending',
+            'received_amount' => 0,
+        ]);
     }
 
     #[Test]

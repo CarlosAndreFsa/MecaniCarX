@@ -23,10 +23,14 @@ class DatabaseSeeder extends Seeder
         // ]);
 
         $this->call([
-           // CompanySeeder::class,
+            // CompanySeeder::class,
             AdminUserSeeder::class,
             BrandSeeder::class,
             SupplierSeeder::class,
+            CustomerSeeder::class,
+            ServiceOrderSeeder::class,
+            AccountPayableSeeder::class,
+            AccountReceivableSeeder::class,
         ]);
     }
 }
