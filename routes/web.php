@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\CompanyController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ServiceOrderController;
@@ -20,6 +21,9 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rules\Password;
 
 Route::view('/', 'home')->name('home');
+Route::post('/contato', [ContactController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('contact.send');
 
 Route::middleware(['auth', 'company', 'active', 'password.changed'])->get('/dashboard', [DashboardController::class, 'index'])
     ->name('dashboard');
