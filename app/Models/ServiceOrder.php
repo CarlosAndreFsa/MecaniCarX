@@ -28,7 +28,9 @@ class ServiceOrder extends Model
     protected static function booted()
     {
         static::creating(function ($serviceOrder) {
-            $serviceOrder->company_id = auth()->user()->company_id;
+            if (auth()->check()) {
+                $serviceOrder->company_id = auth()->user()->company_id;
+            }
         });
     }
 

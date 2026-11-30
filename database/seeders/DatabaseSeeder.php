@@ -28,6 +28,7 @@ class DatabaseSeeder extends Seeder
             BrandSeeder::class,
             SupplierSeeder::class,
             CustomerSeeder::class,
+            ServiceOrderSeeder::class,
             AccountPayableSeeder::class,
             AccountReceivableSeeder::class,
         ]);
