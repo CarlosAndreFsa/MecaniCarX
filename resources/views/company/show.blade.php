@@ -8,18 +8,48 @@
                 <p class="text-sm text-gray-500 dark:text-gray-400 font-medium italic">Detalhes e configurações da sua oficina</p>
             </div>
 
-            <div class="flex gap-3">
-                <a href="{{ route('company.edit', $company->id ?? 1) }}"
-                   class="px-5 py-2 bg-orange-600 text-white rounded-xl hover:bg-orange-700 shadow-lg shadow-orange-600/20 transition font-bold text-sm flex items-center justify-center">
-                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-                    Editar Empresa
-                </a>
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                @if ($isSuperAdmin ?? false)
+                    <a href="{{ route('companies.index') }}"
+                       class="flex w-full items-center justify-center rounded-xl border border-gray-200 bg-white px-5 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 sm:w-auto">
+                        Voltar à lista
+                    </a>
+                    @if ($company->active)
+                        <a href="{{ route('companies.block', $company) }}"
+                           class="flex w-full items-center justify-center rounded-xl bg-red-600 px-5 py-2 text-sm font-bold text-white transition hover:bg-red-700 sm:w-auto">
+                            Bloquear empresa
+                        </a>
+                    @else
+                        <form method="POST" action="{{ route('companies.active', $company) }}" class="w-full sm:w-auto">
+                            @csrf
+                            @method('PATCH')
+                            <button type="submit" class="w-full rounded-xl bg-green-600 px-5 py-2 text-sm font-bold text-white transition hover:bg-green-700 sm:w-auto">
+                                Reativar empresa
+                            </button>
+                        </form>
+                    @endif
+                    <a href="{{ route('companies.edit', $company) }}"
+                       class="flex w-full items-center justify-center rounded-xl bg-orange-600 px-5 py-2 text-sm font-bold text-white shadow-lg shadow-orange-600/20 transition hover:bg-orange-700 sm:w-auto">
+                        Editar Empresa
+                    </a>
+                @elseif (auth()->user()->role === 'admin')
+                    <a href="{{ route('company.edit') }}"
+                       class="flex w-full items-center justify-center rounded-xl bg-orange-600 px-5 py-2 text-sm font-bold text-white shadow-lg shadow-orange-600/20 transition hover:bg-orange-700 sm:w-auto">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                        Editar Empresa
+                    </a>
+                @endif
             </div>
         </div>
     </x-slot>
 
     <div class="pt-6 pb-12 w-full max-w-7xl mx-auto">
         <div class="px-4 md:px-8 space-y-6">
+            @if (session('success'))
+                <div role="status" class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm font-semibold text-green-800 dark:border-green-800 dark:bg-green-900/30 dark:text-green-200">
+                    {{ session('success') }}
+                </div>
+            @endif
 
             {{-- CARD 1: INFORMAÇÕES GERAIS --}}
             <div class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-sm p-6 overflow-hidden relative">
@@ -37,6 +67,20 @@
                         <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Nome Fantasia / Razão Social</p>
                         <p class="text-base font-bold text-gray-800 dark:text-gray-200">{{ $company->name ?? 'Não informado' }}</p>
                     </div>
+                    @if ($isSuperAdmin ?? false)
+                        <div class="mt-5 border-t border-gray-100 pt-4 dark:border-gray-700">
+                            <p class="font-bold {{ $company->active ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400' }}">
+                                {{ $company->active ? 'Empresa ativa' : 'Empresa bloqueada' }}
+                            </p>
+                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Usuários vinculados: {{ $company->users_count }}</p>
+                            @if (! $company->active && $company->blocked_reason)
+                                <div class="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-900/20 dark:text-red-200">
+                                    <p class="font-bold">Motivo do bloqueio</p>
+                                    <p class="mt-1 whitespace-pre-line">{{ $company->blocked_reason }}</p>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
                     <div>
                         <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">CNPJ / Documento</p>
                         <p class="text-base font-bold text-gray-800 dark:text-gray-200">{{ $company->cnpj ?? $company->cpf_cnpj ?? 'Não informado' }}</p>

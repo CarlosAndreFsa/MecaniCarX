@@ -206,21 +206,87 @@
         </div>
     </section>
 
-    {{-- SEÇÃO CONTATO (Ajustada para o seu WhatsApp) --}}
-    <section id="contact" class="py-24 border-t border-gray-200 dark:border-gray-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="bg-white dark:bg-gray-800 rounded-[3rem] p-12 border dark:border-gray-700 shadow-sm flex flex-col md:flex-row items-center justify-between gap-12 text-center md:text-left">
-                <div>
-                    <h2 class="text-4xl font-black uppercase tracking-tighter mb-4 italic">Procurando por um <br><span class="text-orange-600">Desenvolvedor Full Stack?</span></h2>
-                    <p class="text-gray-500 dark:text-gray-400 font-medium">Fale diretamente com o criador do MecaniCarX para projetos sob demanda.</p>
+    {{-- CONTATO --}}
+    <section id="contact" class="border-t border-gray-200 py-20 dark:border-gray-800">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="grid gap-10 rounded-[2rem] border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 md:grid-cols-2 md:p-10">
+                <div class="flex flex-col justify-center">
+                    <p class="mb-3 text-xs font-black uppercase tracking-[0.25em] text-orange-600">Fale com a gente</p>
+                    <h2 class="mb-4 text-3xl font-black uppercase italic tracking-tight text-gray-900 dark:text-white sm:text-4xl">
+                        Entre em contato com a <span class="text-orange-600">MecaniCarX</span>
+                    </h2>
+                    <p class="mb-8 text-gray-500 dark:text-gray-400">
+                        Envie sua dúvida ou solicitação pelo formulário. Nossa equipe responderá pelo e-mail informado.
+                    </p>
+                    <div class="flex flex-col gap-3 sm:flex-row">
+                        <a href="https://wa.me/5575999198876" target="_blank" rel="noopener noreferrer"
+                           class="flex h-12 items-center justify-center rounded-xl bg-green-600 px-6 text-sm font-bold text-white transition hover:bg-green-700">
+                            WhatsApp Suporte
+                        </a>
+                        <a href="mailto:programadorfsaba@gmail.com"
+                           class="flex h-12 items-center justify-center rounded-xl border border-gray-300 px-6 text-sm font-bold text-gray-800 transition hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">
+                            programadorfsaba@gmail.com
+                        </a>
+                    </div>
                 </div>
-                <div class="flex flex-col sm:flex-row gap-4">
-                    <a href="https://wa.me/5575999198876" target="_blank" class="h-14 px-8 flex items-center justify-center bg-green-600 text-white font-black rounded-2xl uppercase text-[10px] tracking-widest hover:bg-green-700 transition shadow-lg shadow-green-600/20">
-                        WhatsApp Suporte
-                    </a>
-                    <a href="mailto:contato@mecanicarx.com.br" class="h-14 px-8 flex items-center justify-center bg-gray-900 dark:bg-gray-100 dark:text-gray-900 text-white font-black rounded-2xl uppercase text-[10px] tracking-widest hover:opacity-90 transition">
-                        E-mail Direto
-                    </a>
+
+                <div>
+                    @if (session('success'))
+                        <div role="status" class="rounded-2xl border border-green-200 bg-green-50 p-8 text-center dark:border-green-800 dark:bg-green-900/30">
+                            <svg class="mx-auto mb-4 h-12 w-12 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <h3 class="text-xl font-bold text-green-800 dark:text-green-200">Mensagem enviada!</h3>
+                            <p class="mt-2 text-sm text-green-700 dark:text-green-300">{{ session('success') }}</p>
+                        </div>
+                    @else
+                        @if ($errors->any())
+                            <div role="alert" class="mb-5 rounded-xl border-l-4 border-red-500 bg-red-100 p-4 text-sm text-red-800 dark:bg-red-900/30 dark:text-red-200">
+                                <p class="mb-1 font-bold">Confira os campos do formulário:</p>
+                                @foreach ($errors->all() as $error)
+                                    <p>{{ $error }}</p>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        <form method="POST" action="{{ route('contact.send') }}" class="space-y-4">
+                        @csrf
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <label for="contact-name" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-300">Nome *</label>
+                                <input id="contact-name" name="name" value="{{ old('name') }}" required maxlength="255" autocomplete="name"
+                                       class="w-full rounded-xl border-gray-300 bg-gray-50 text-gray-800 shadow-sm focus:border-orange-500 focus:ring-orange-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                            </div>
+                            <div>
+                                <label for="contact-email" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-300">E-mail *</label>
+                                <input id="contact-email" type="email" name="email" value="{{ old('email') }}" required maxlength="255" autocomplete="email"
+                                       class="w-full rounded-xl border-gray-300 bg-gray-50 text-gray-800 shadow-sm focus:border-orange-500 focus:ring-orange-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                            </div>
+                        </div>
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <label for="contact-phone" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-300">Telefone</label>
+                                <input id="contact-phone" name="phone" value="{{ old('phone') }}" maxlength="30" autocomplete="tel"
+                                       class="w-full rounded-xl border-gray-300 bg-gray-50 text-gray-800 shadow-sm focus:border-orange-500 focus:ring-orange-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                            </div>
+                            <div>
+                                <label for="contact-subject" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-300">Assunto *</label>
+                                <input id="contact-subject" name="subject" value="{{ old('subject') }}" required maxlength="150"
+                                       class="w-full rounded-xl border-gray-300 bg-gray-50 text-gray-800 shadow-sm focus:border-orange-500 focus:ring-orange-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="contact-message" class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-300">Mensagem *</label>
+                            <textarea id="contact-message" name="message" rows="5" required maxlength="5000"
+                                      class="w-full rounded-xl border-gray-300 bg-gray-50 text-gray-800 shadow-sm focus:border-orange-500 focus:ring-orange-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">{{ old('message') }}</textarea>
+                        </div>
+                        <button type="submit"
+                                class="flex w-full items-center justify-center rounded-xl bg-orange-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-orange-600/20 transition hover:bg-orange-700">
+                            Enviar mensagem
+                        </button>
+                        <p class="text-center text-xs text-gray-500 dark:text-gray-400">Seus dados serão usados somente para responder a esta mensagem.</p>
+                        </form>
+                    @endif
                 </div>
             </div>
         </div>

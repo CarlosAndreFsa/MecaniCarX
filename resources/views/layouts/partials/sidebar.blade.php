@@ -16,7 +16,7 @@
                 Administração
             </p>
 
-            <a href="{{ route('company.show') }}""
+            <a href="{{ auth()->user()->role === 'super-admin' ? route('companies.index') : route('company.show') }}"
                class="block px-3 py-2 rounded hover:bg-gray-700">
                 Empresas
             </a>

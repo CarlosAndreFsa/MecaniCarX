@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\CompanyController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ServiceOrderController;
@@ -20,11 +21,14 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rules\Password;
 
 Route::view('/', 'home')->name('home');
+Route::post('/contato', [ContactController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('contact.send');
 
 Route::middleware(['auth', 'company', 'active', 'password.changed'])->get('/dashboard', [DashboardController::class, 'index'])
     ->name('dashboard');
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'company', 'active', 'password.changed'])->group(function () {
     Route::get('/alterar-senha-temporaria', function () {
         return view('auth.change-temporary-password');
     })->name('password.change');
@@ -46,7 +50,10 @@ Route::middleware(['auth'])->group(function () {
 
 Route::get('/acesso-temporario/{user}', function (Request $request, User $user) {
     abort_unless(
-        $user->role === 'client' && $user->active && $user->password_must_be_changed,
+        in_array($user->role, ['admin', 'employee', 'client'], true)
+            && $user->active
+            && $user->password_must_be_changed
+            && $user->company?->active,
         403,
         'Este link de acesso temporário não é mais válido.'
     );
@@ -58,6 +65,32 @@ Route::get('/acesso-temporario/{user}', function (Request $request, User $user) 
 })->middleware(['signed', 'throttle:6,1'])->name('password.temporary-access');
 
 Route::middleware(['auth', 'company','active','password.changed'])->get('/painel', [DashboardController::class, 'index'])->name('painel');
+
+Route::middleware(['auth', 'company', 'active', 'password.changed', 'role:admin,employee'])
+    ->get('company/show', [CompanyController::class, 'show'])
+    ->name('company.show');
+Route::middleware(['auth', 'company', 'active', 'password.changed', 'role:admin'])
+    ->get('company/edit', [CompanyController::class, 'edit'])
+    ->name('company.edit');
+Route::middleware(['auth', 'company', 'active', 'password.changed', 'role:admin'])
+    ->put('company', [CompanyController::class, 'update'])
+    ->name('company.update');
+
+Route::middleware(['auth', 'active', 'password.changed', 'role:super-admin'])
+    ->prefix('companies')
+    ->name('companies.')
+    ->controller(CompanyController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{company}/edit', 'editAny')->name('edit');
+        Route::get('/{company}/block', 'blockForm')->name('block');
+        Route::patch('/{company}/block', 'block')->name('block.submit');
+        Route::patch('/{company}/active', 'activate')->name('active');
+        Route::put('/{company}', 'updateAny')->name('update');
+        Route::get('/{company}', 'showAny')->name('show');
+    });
 
 Route::middleware(['auth', 
     'company', 
@@ -71,11 +104,6 @@ Route::middleware(['auth',
     Route::get('/users/{user}/edit', [UserController::class,'edit'])->name('users.edit');
     Route::put('/users/{user}', [UserController::class,'update'])->name('users.update');
     Route::patch('/users/{user}/active', [UserController::class, 'active'])->name('users.active');
-
-    //COMPRANY
-    Route::get('company/show', [CompanyController::class, 'show'])->name('company.show');
-    Route::get('company/edit', [CompanyController::class, 'edit'])->name('company.edit');
-    Route::put('company', [CompanyController::class, 'update'])->name('company.update');
 
     //CUSTOMER
     Route::get('customer/', [CustomerController::class, 'index'])->name('customer.index');
@@ -174,7 +202,7 @@ Route::middleware(['auth', 'company', 'active', 'password.changed', 'role:admin,
     });
 
 Route::view('profile', 'profile')
-    ->middleware(['auth', 'password.changed'])
+    ->middleware(['auth', 'company', 'active', 'password.changed'])
     ->name('profile');
 
 require __DIR__.'/auth.php';
