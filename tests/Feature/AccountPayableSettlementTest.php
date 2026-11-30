@@ -53,8 +53,12 @@ class AccountPayableSettlementTest extends TestCase
         ]);
 
         $this->actingAs($admin)
+            ->withSession(['success' => 'Baixa concluída.'])
             ->get(route('accounts-payable.index'))
             ->assertOk()
+            ->assertSee('Baixa concluída.')
+            ->assertSee('setTimeout(() => show = false, 3000)', false)
+            ->assertSee('aria-label="Fechar notificação"', false)
             ->assertSeeInOrder(['Vence primeiro', 'Vence depois'])
             ->assertSee('form="bulk-payment-form"', false)
             ->assertSee('name="installment_ids[]"', false)
@@ -361,8 +365,12 @@ class AccountPayableSettlementTest extends TestCase
         ]);
 
         $this->actingAs($admin)
+            ->withSession(['success' => 'Detalhes atualizados.'])
             ->get(route('accounts-payable.show', $account))
             ->assertOk()
+            ->assertSee('Detalhes atualizados.')
+            ->assertSee('setTimeout(() => show = false, 3000)', false)
+            ->assertSee('aria-label="Fechar notificação"', false)
             ->assertSee('data-account-detail-header', false)
             ->assertSee('data-account-summary', false)
             ->assertSee('data-account-details-summary', false)

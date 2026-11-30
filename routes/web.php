@@ -125,6 +125,7 @@ Route::middleware(['auth', 'company', 'active', 'password.changed', 'role:admin,
         Route::get('/export/pdf', [AccountReceivableController::class, 'exportPdf'])->name('export.pdf');
         Route::get('/print', [AccountReceivableController::class, 'print'])->name('print');
         Route::post('/send-email', [AccountReceivableController::class, 'sendEmail'])->name('send-email');
+        Route::post('/bulk-receive', [AccountReceivableController::class, 'bulkReceive'])->name('bulk-receive');
         Route::get('/{accounts_receivable}', [AccountReceivableController::class, 'show'])->name('show');
         Route::post('/installments/{installment}/receive', [AccountReceivableController::class, 'receive'])->name('installments.receive');
         Route::patch('/{accounts_receivable}/cancel', [AccountReceivableController::class, 'cancel'])->name('cancel');

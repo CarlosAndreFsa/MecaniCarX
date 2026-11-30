@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -17,7 +18,12 @@ class AccountReceivableController extends Controller
 {
     public function index(Request $request)
     {
-        $installments = $this->installmentQuery($request)->get();
+        $filters = $request->validate([
+            'per_page' => ['nullable', 'integer', Rule::in([10, 25, 50, 100])],
+        ]);
+        $installments = $this->installmentQuery($request)
+            ->paginate((int) ($filters['per_page'] ?? 10))
+            ->withQueryString();
         $customers = Customer::where('company_id', $request->user()->company_id)
             ->where('active', true)
             ->orderBy('name')
@@ -27,11 +33,11 @@ class AccountReceivableController extends Controller
         $groups = null;
         if (in_array($groupBy, ['customer', 'service_order', 'due_date'], true)) {
             $groups = match ($groupBy) {
-                'customer' => $installments->groupBy(fn ($installment) => $installment->accountReceivable->customer->name),
-                'service_order' => $installments->groupBy(fn ($installment) => $installment->accountReceivable->serviceOrder
+                'customer' => $installments->getCollection()->groupBy(fn ($installment) => $installment->accountReceivable->customer->name),
+                'service_order' => $installments->getCollection()->groupBy(fn ($installment) => $installment->accountReceivable->serviceOrder
                     ? 'OS #' . $installment->accountReceivable->serviceOrder->number
                     : 'Cadastro direto'),
-                'due_date' => $installments->groupBy(fn ($installment) => $installment->due_date->format('Y-m-d')),
+                'due_date' => $installments->getCollection()->groupBy(fn ($installment) => $installment->due_date->format('Y-m-d')),
             };
         }
 
@@ -46,43 +52,50 @@ class AccountReceivableController extends Controller
     private function installmentQuery(Request $request): Builder
     {
         $query = ReceivableInstallment::query()
-        ->with([
-            'accountReceivable.customer',
-            'accountReceivable.serviceOrder',
-            'accountReceivable.installments',
-        ])
-        ->whereHas('accountReceivable', fn ($q) => $q->where('company_id', $request->user()->company_id));
+            ->with([
+                'accountReceivable.customer',
+                'accountReceivable.serviceOrder',
+                'accountReceivable.installments',
+            ])
+            ->whereHas('accountReceivable', fn ($q) => $q->where('company_id', $request->user()->company_id));
 
         if ($request->input('status') === 'open') {
-        $query->where('status', 'pending');
+            $query->where('status', 'pending');
         } elseif ($request->input('status') === 'received') {
-        $query->where('received_amount', '>', 0);
+            $query->where('received_amount', '>', 0);
         } elseif ($request->input('status') === 'paid') {
-        $query->where('status', 'paid');
+            $query->where('status', 'paid');
         } elseif ($request->input('status') === 'canceled') {
-        $query->where('status', 'canceled');
+            $query->where('status', 'canceled');
         }
 
         if ($request->filled('from')) {
-        $query->whereDate('due_date', '>=', $request->input('from'));
+            $query->whereDate('due_date', '>=', $request->input('from'));
         }
         if ($request->filled('to')) {
-        $query->whereDate('due_date', '<=', $request->input('to'));
+            $query->whereDate('due_date', '<=', $request->input('to'));
         }
         if ($request->filled('customer_id')) {
-        $query->whereHas('accountReceivable', fn ($q) => $q->where('customer_id', $request->integer('customer_id')));
+            $query->whereHas('accountReceivable', fn ($q) => $q->where('customer_id', $request->integer('customer_id')));
         }
+
         if ($request->filled('search')) {
-        $query->whereHas('accountReceivable.customer', fn ($q) => $q->where('name', 'like', '%' . $request->search . '%'));
+            $search = '%' . $request->input('search') . '%';
+            $query->whereHas('accountReceivable', function ($accountQuery) use ($search) {
+                $accountQuery
+                    ->where('description', 'like', $search)
+                    ->orWhereHas('customer', fn ($customerQuery) => $customerQuery->where('name', 'like', $search))
+                    ->orWhereHas('serviceOrder', fn ($orderQuery) => $orderQuery->where('number', 'like', $search));
+            });
         }
         if ($request->filled('service_order')) {
-        $query->whereHas('accountReceivable.serviceOrder', fn ($q) => $q->where('number', 'like', '%' . $request->service_order . '%'));
+            $query->whereHas('accountReceivable.serviceOrder', fn ($q) => $q->where('number', 'like', '%' . $request->service_order . '%'));
         }
 
         return $query
-        ->orderBy('due_date')
-        ->orderBy('account_receivable_id')
-        ->orderBy('number');
+            ->orderBy('due_date')
+            ->orderBy('account_receivable_id')
+            ->orderBy('number');
     }
 
     private function accountQuery(Request $request): Builder
@@ -101,7 +114,13 @@ class AccountReceivableController extends Controller
         }
 
         if ($request->filled('search')) {
-            $query->whereHas('customer', fn ($q) => $q->where('name', 'like', '%' . $request->search . '%'));
+            $search = '%' . $request->input('search') . '%';
+            $query->where(function ($accountQuery) use ($search) {
+                $accountQuery
+                    ->where('description', 'like', $search)
+                    ->orWhereHas('customer', fn ($customerQuery) => $customerQuery->where('name', 'like', $search))
+                    ->orWhereHas('serviceOrder', fn ($orderQuery) => $orderQuery->where('number', 'like', $search));
+            });
         }
 
         if ($request->filled('customer_id')) {
@@ -145,10 +164,19 @@ class AccountReceivableController extends Controller
         return response()->streamDownload(function () use ($accounts) {
             $output = fopen('php://output', 'w');
             fprintf($output, chr(0xEF) . chr(0xBB) . chr(0xBF));
-            fputcsv($output, ['Conta', 'Cliente', 'OS', 'Descricao', 'Emissao', 'Vencimento', 'Valor', 'Recebido', 'Status']);
+            fputcsv($output, ['Conta', 'Cliente', 'OS', 'Descricao', 'Emissao', 'Vencimento', 'Valor base', 'Juros', 'Multa', 'Desconto', 'Valor devido', 'Recebido', 'Saldo', 'Status']);
 
             foreach ($accounts as $account) {
                 foreach ($account->installments as $installment) {
+                    $amountDue = max(
+                        0,
+                        (float) $installment->amount
+                            + (float) $installment->interest
+                            + (float) $installment->fine
+                            - (float) $installment->discount,
+                    );
+                    $balance = max(0, $amountDue - (float) $installment->received_amount);
+
                     fputcsv($output, [
                         $account->id,
                         $account->customer->name,
@@ -157,7 +185,12 @@ class AccountReceivableController extends Controller
                         $account->issue_date->format('d/m/Y'),
                         $installment->due_date->format('d/m/Y'),
                         number_format($installment->amount, 2, ',', '.'),
+                        number_format($installment->interest, 2, ',', '.'),
+                        number_format($installment->fine, 2, ',', '.'),
+                        number_format($installment->discount, 2, ',', '.'),
+                        number_format($amountDue, 2, ',', '.'),
                         number_format($installment->received_amount, 2, ',', '.'),
+                        number_format($balance, 2, ',', '.'),
                         $installment->status,
                     ]);
                 }
@@ -176,7 +209,7 @@ class AccountReceivableController extends Controller
             'title' => 'Relatório de Contas a Receber',
         ])->render();
 
-        return Pdf::loadHTML($html)->setPaper('a4', 'portrait')
+        return Pdf::loadHTML($html)->setPaper('a4', 'landscape')
             ->stream('contas-a-receber.pdf');
     }
 
@@ -289,41 +322,169 @@ class AccountReceivableController extends Controller
 
     public function receive(Request $request, ReceivableInstallment $installment)
     {
-        $account = $installment->accountReceivable;
-
-        if ($account->company_id !== $request->user()->company_id) {
-            abort(403);
-        }
-
         $data = $request->validate([
-            'received_amount' => 'required|numeric|min:0.01',
-            'payment_method' => 'required|in:cash,pix,card',
-            'paid_at' => 'nullable|date',
-            'notes' => 'nullable|string',
+            'received_amount' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+            'interest' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'fine' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'discount' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'payment_method' => ['required', Rule::in(['cash', 'pix', 'card'])],
+            'paid_at' => ['nullable', 'date'],
+            'notes' => ['nullable', 'string'],
         ]);
 
-        $remaining = (float) $installment->amount - (float) $installment->received_amount;
+        DB::transaction(function () use ($request, $installment, $data) {
+            $account = AccountReceivable::query()
+                ->whereKey($installment->account_receivable_id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if ((float) $data['received_amount'] > $remaining) {
-            return back()->withErrors([
-                'received_amount' => "O valor recebido não pode exceder R$ " . number_format($remaining, 2, ',', '.'),
-            ]);
-        }
+            if ($account->company_id !== $request->user()->company_id) {
+                abort(403);
+            }
 
-        DB::transaction(function () use ($installment, $account, $data, $remaining) {
-            $received = (float) $installment->received_amount + (float) $data['received_amount'];
-            $installment->update([
-                'received_amount' => $received,
-                'status' => $received >= (float) $installment->amount ? 'paid' : 'pending',
+            $lockedInstallment = $account->installments()
+                ->whereKey($installment->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($account->status === 'canceled' || $lockedInstallment->status !== 'pending') {
+                throw ValidationException::withMessages([
+                    'installment' => 'Esta parcela não está disponível para recebimento.',
+                ]);
+            }
+
+            $amountCents = (int) round((float) $lockedInstallment->amount * 100);
+            $interestCents = (int) round((float) ($data['interest'] ?? $lockedInstallment->interest) * 100);
+            $fineCents = (int) round((float) ($data['fine'] ?? $lockedInstallment->fine) * 100);
+            $discountCents = (int) round((float) ($data['discount'] ?? $lockedInstallment->discount) * 100);
+            $receivedCents = (int) round((float) $lockedInstallment->received_amount * 100);
+            $paymentCents = (int) round((float) $data['received_amount'] * 100);
+
+            if ($discountCents > $amountCents) {
+                throw ValidationException::withMessages([
+                    'discount' => 'O desconto não pode ser maior que o valor da parcela.',
+                ]);
+            }
+
+            $amountDueCents = max(0, $amountCents + $interestCents + $fineCents - $discountCents);
+            $remainingCents = max(0, $amountDueCents - $receivedCents);
+
+            if ($paymentCents === 0 && $remainingCents > 0) {
+                throw ValidationException::withMessages([
+                    'received_amount' => 'Informe um valor recebido maior que zero.',
+                ]);
+            }
+
+            if ($paymentCents > $remainingCents) {
+                throw ValidationException::withMessages([
+                    'received_amount' => 'O valor recebido não pode exceder o saldo da parcela.',
+                ]);
+            }
+
+            $totalReceivedCents = $receivedCents + $paymentCents;
+            $lockedInstallment->update([
+                'interest' => $interestCents / 100,
+                'fine' => $fineCents / 100,
+                'discount' => $discountCents / 100,
+                'received_amount' => $totalReceivedCents / 100,
+                'status' => $totalReceivedCents >= $amountDueCents ? 'paid' : 'pending',
                 'payment_method' => $data['payment_method'],
                 'paid_at' => $data['paid_at'] ?? now(),
-                'notes' => $data['notes'] ?? $installment->notes,
+                'notes' => $data['notes'] ?? $lockedInstallment->notes,
             ]);
 
             $account->refreshStatus();
         });
 
         return back()->with('success', 'Recebimento registrado com sucesso.');
+    }
+
+    public function bulkReceive(Request $request)
+    {
+        $companyId = $request->user()->company_id;
+        $data = $request->validate([
+            'installment_ids' => ['required', 'array', 'min:1'],
+            'installment_ids.*' => ['required', 'integer'],
+            'payment_method' => ['required', Rule::in(['cash', 'pix', 'card'])],
+            'paid_at' => ['required', 'date'],
+        ]);
+        $installmentIds = array_values(array_unique(array_map('intval', $data['installment_ids'])));
+
+        DB::transaction(function () use ($request, $companyId, $installmentIds, $data) {
+            $selectedInstallments = ReceivableInstallment::query()
+                ->whereIn('id', $installmentIds)
+                ->get(['id', 'account_receivable_id']);
+
+            if ($selectedInstallments->count() !== count($installmentIds)) {
+                throw ValidationException::withMessages([
+                    'installment_ids' => 'Uma ou mais parcelas selecionadas não estão disponíveis.',
+                ]);
+            }
+
+            $accountIds = $selectedInstallments->pluck('account_receivable_id')->unique()->all();
+            $accounts = AccountReceivable::query()
+                ->where('company_id', $companyId)
+                ->whereIn('id', $accountIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($accounts->count() !== count($accountIds)) {
+                throw ValidationException::withMessages([
+                    'installment_ids' => 'Uma ou mais parcelas selecionadas não estão disponíveis.',
+                ]);
+            }
+
+            if ($accounts->contains(fn (AccountReceivable $account) => ! in_array($account->status, ['pending', 'partially_paid'], true))) {
+                throw ValidationException::withMessages([
+                    'installment_ids' => 'Selecione apenas parcelas de contas pendentes ou parcialmente recebidas.',
+                ]);
+            }
+
+            $installments = ReceivableInstallment::query()
+                ->whereIn('id', $installmentIds)
+                ->whereIn('account_receivable_id', $accounts->modelKeys())
+                ->where('status', 'pending')
+                ->orderBy('account_receivable_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($installments->count() !== count($installmentIds)) {
+                throw ValidationException::withMessages([
+                    'installment_ids' => 'Selecione apenas parcelas que ainda estejam em aberto.',
+                ]);
+            }
+
+            foreach ($installments as $installment) {
+                $amountDueCents = max(
+                    0,
+                    (int) round((float) $installment->amount * 100)
+                        + (int) round((float) $installment->interest * 100)
+                        + (int) round((float) $installment->fine * 100)
+                        - (int) round((float) $installment->discount * 100),
+                );
+                $receivedCents = (int) round((float) $installment->received_amount * 100);
+
+                $installment->update([
+                    'received_amount' => max($amountDueCents, $receivedCents) / 100,
+                    'status' => 'paid',
+                    'payment_method' => $data['payment_method'],
+                    'paid_at' => $data['paid_at'],
+                ]);
+            }
+
+            $accounts->each(fn (AccountReceivable $account) => $account->refreshStatus());
+        });
+
+        $count = count($installmentIds);
+        $message = $count === 1
+            ? '1 parcela recebida com sucesso.'
+            : $count . ' parcelas recebidas com sucesso.';
+
+        return redirect()
+            ->route('accounts-receivable.index')
+            ->with('success', $message);
     }
 
     public function cancel(Request $request, AccountReceivable $accounts_receivable)

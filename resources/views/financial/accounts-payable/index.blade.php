@@ -44,11 +44,7 @@
             </div>
         </div>
 
-        @if(session('success'))
-            <div class="bg-green-100 border-l-4 border-green-500 text-green-700 dark:bg-green-900/30 dark:border-green-400 dark:text-green-300 p-4 rounded-r-xl" role="status">
-                {{ session('success') }}
-            </div>
-        @endif
+        @include('components.flash-message')
         @if($errors->any())
             <div class="bg-red-100 border-l-4 border-red-500 text-red-700 dark:bg-red-900/30 dark:border-red-400 dark:text-red-300 p-4 rounded-r-xl" role="alert">
                 @foreach($errors->all() as $error)
@@ -134,11 +130,11 @@
                     <label for="bulk-payment-method" class="block text-xs font-bold mb-1 text-gray-600 dark:text-gray-300">Forma de pagamento</label>
                     <select id="bulk-payment-method" name="payment_method" required
                             class="rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">
+                        <option value="transfer">Transferência</option>
                         <option value="pix">PIX</option>
                         <option value="cash">Espécie</option>
                         <option value="boleto">Boleto</option>
                         <option value="card">Cartão</option>
-                        <option value="transfer">Transferência</option>
                     </select>
                 </div>
                 <div>

@@ -92,11 +92,7 @@
             </section>
         </div>
 
-        @if(session('success'))
-            <div class="bg-green-100 border-l-4 border-green-500 text-green-700 dark:bg-green-900/30 dark:border-green-400 dark:text-green-300 p-4 rounded-r-xl" role="status">
-                {{ session('success') }}
-            </div>
-        @endif
+        @include('components.flash-message')
         @if($errors->any())
             <div class="bg-red-100 border-l-4 border-red-500 text-red-700 dark:bg-red-900/30 dark:border-red-400 dark:text-red-300 p-4 rounded-r-xl" role="alert">
                 @foreach($errors->all() as $error)
