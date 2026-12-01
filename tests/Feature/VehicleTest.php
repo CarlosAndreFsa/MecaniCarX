@@ -43,8 +43,6 @@ class VehicleTest extends TestCase
             'brand_id' => $this->brand->id,
             'model' => 'Gol',
             'plate' => 'ABC-1234',
-            'year' => 2020,
-            'color' => 'Branco',
         ];
 
         // 2. Act (Ação)
@@ -57,6 +55,8 @@ class VehicleTest extends TestCase
         $this->assertDatabaseHas('vehicles', [
             'plate' => 'ABC-1234',
             'company_id' => $this->company->id,
+            'year' => null,
+            'color' => null,
         ]);
 
         // Verificamos se o usuário foi redirecionado para a página de listagem de veículos
@@ -77,5 +77,85 @@ class VehicleTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee($vehicle->plate);
+    }
+
+    #[Test]
+    public function vehicle_creation_from_customer_details_preselects_customer_and_returns_to_details(): void
+    {
+        $this->actingAs($this->user)
+            ->get(route('vehicles.create', ['customer_id' => $this->customer->id]))
+            ->assertOk()
+            ->assertSee('value="'.$this->customer->id.'" selected', false)
+            ->assertSee('return_to_customer='.$this->customer->id, false);
+
+        $this->post(route('vehicles.store', ['return_to_customer' => $this->customer->id]), [
+            'customer_id' => $this->customer->id,
+            'brand_id' => $this->brand->id,
+            'model' => 'Corolla',
+            'plate' => 'XYZ-9876',
+            'year' => 2022,
+            'color' => 'Prata',
+        ])
+            ->assertRedirect(route('customer.show', $this->customer))
+            ->assertSessionHas('success', 'Veículo cadastrado com sucesso!');
+
+        $this->assertDatabaseHas('vehicles', [
+            'company_id' => $this->company->id,
+            'customer_id' => $this->customer->id,
+            'plate' => 'XYZ-9876',
+        ]);
+    }
+
+    #[Test]
+    public function vehicle_form_shows_portuguese_customer_search_messages(): void
+    {
+        $this->actingAs($this->user)
+            ->get(route('vehicles.create'))
+            ->assertOk()
+            ->assertSee('Digite pelo menos 2 letras para buscar um cliente.')
+            ->assertSee('Nenhum cliente encontrado.')
+            ->assertSee('qsearch=');
+    }
+
+    #[Test]
+    public function vehicle_validation_displays_a_friendly_portuguese_message(): void
+    {
+        $this->actingAs($this->user)
+            ->from(route('vehicles.create'))
+            ->followingRedirects()
+            ->post(route('vehicles.store'), [
+                'customer_id' => $this->customer->id,
+                'model' => 'Gol',
+                'plate' => 'ABC-1234',
+            ])
+            ->assertOk()
+            ->assertSee('Selecione a marca do veículo.');
+    }
+
+    #[Test]
+    public function customer_vehicle_modal_requires_year_and_color(): void
+    {
+        $this->actingAs($this->user)
+            ->postJson(route('vehicles.store'), [
+                'customer_id' => $this->customer->id,
+                'brand_id' => $this->brand->id,
+                'model' => 'Civic',
+                'plate' => 'MOD-1234',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['year', 'color'])
+            ->assertJsonPath('errors.year.0', 'Informe o ano de fabricação do veículo.')
+            ->assertJsonPath('errors.color.0', 'Informe a cor do veículo.');
+    }
+
+    #[Test]
+    public function vehicle_creation_cannot_preselect_a_customer_from_another_company(): void
+    {
+        $otherCompany = Company::factory()->create();
+        $otherCustomer = Customer::factory()->for($otherCompany)->create();
+
+        $this->actingAs($this->user)
+            ->get(route('vehicles.create', ['customer_id' => $otherCustomer->id]))
+            ->assertNotFound();
     }
 }

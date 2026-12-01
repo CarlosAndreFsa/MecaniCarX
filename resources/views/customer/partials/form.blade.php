@@ -5,10 +5,14 @@
 @endphp
 
 @if($errors->any())
-    <div class="mb-6 bg-red-100 dark:bg-red-900/30 border-l-4 border-red-500 dark:border-red-400 text-red-700 dark:text-red-300 p-4 rounded-r-xl">
-        @foreach($errors->all() as $error)
-            <p>{{ $error }}</p>
-        @endforeach
+    <div class="mb-6 rounded-xl border-l-4 border-red-500 bg-red-50 p-4 text-red-700 dark:border-red-400 dark:bg-red-900/20 dark:text-red-300" role="alert">
+        <p class="font-bold">Não foi possível salvar os dados do cliente.</p>
+        <p class="mt-1 text-sm">Revise as informações abaixo e tente novamente:</p>
+        <ul class="mt-2 list-inside list-disc space-y-1 text-sm">
+            @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
     </div>
 @endif
 
@@ -35,7 +39,7 @@
                        aria-describedby="customer-document-feedback" class="{{ $inputClasses }}">
                 @error('cpf_cnpj') <p class="text-red-600 dark:text-red-400 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
                 <p id="customer-document-feedback" aria-live="polite" class="text-xs mt-1 text-gray-500 dark:text-gray-400">
-                    CNPJs numéricos válidos consultam dados públicos na BrasilAPI. O CEP preenche o endereço automaticamente.
+                    Informe um CPF ou CNPJ válido. CNPJs numéricos podem preencher os dados automaticamente.
                 </p>
             </div>
             <div>
@@ -151,4 +155,8 @@
             </div>
         </div>
     </section>
+
+    @if(!$customer)
+        @include('customer.partials.new-customer-vehicles')
+    @endif
 </form>

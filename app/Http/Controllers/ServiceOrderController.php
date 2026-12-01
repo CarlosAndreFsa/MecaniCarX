@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use App\Models\ServiceOrder;
+use App\Models\Vehicle;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -60,14 +61,29 @@ class ServiceOrderController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(Request $request)
     {
         if (auth()->user()->role === 'client') {
             abort(403, 'Usuário cliente não pode cadastrar ordens de serviço.');
         }
 
-        $customers = Customer::where('company_id', auth()->user()->company_id)->get();
-        return view('serviceOrder.create', compact('customers'));
+        $customers = Customer::where('company_id', $request->user()->company_id)->get();
+        $selectedCustomer = null;
+        $selectedVehicle = null;
+
+        if ($request->filled('customer_id')) {
+            $selectedCustomer = Customer::where('company_id', $request->user()->company_id)
+                ->findOrFail($request->input('customer_id'));
+        }
+
+        if ($request->filled('vehicle_id')) {
+            abort_unless($selectedCustomer, 404);
+            $selectedVehicle = Vehicle::where('company_id', $request->user()->company_id)
+                ->where('customer_id', $selectedCustomer->id)
+                ->findOrFail($request->input('vehicle_id'));
+        }
+
+        return view('serviceOrder.create', compact('customers', 'selectedCustomer', 'selectedVehicle'));
     }
     /**
      * Store a newly created resource in storage.
@@ -126,7 +142,7 @@ class ServiceOrderController extends Controller
             abort(403, 'Acesso não autorizado.');
         }
 
-        $service_order->load(['customer', 'vehicle']);
+        $service_order->load(['customer.address', 'vehicle']);
 
         return view('serviceOrder.show', compact('service_order'));
     }

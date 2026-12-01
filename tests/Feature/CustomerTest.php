@@ -5,7 +5,10 @@ namespace Tests\Feature;
 use App\Mail\ClientAccessCredentials;
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\Brand;
+use App\Models\ServiceOrder;
 use App\Models\User;
+use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Attributes\Test;
@@ -63,7 +66,28 @@ class CustomerTest extends TestCase
             'cpf_cnpj' => '52998224725',
         ]);
 
-        $response->assertRedirect(route('customer.index'));
+        $customer = Customer::where('name', 'João da Silva')->firstOrFail();
+        $response->assertRedirect(route('customer.show', $customer))
+            ->assertSessionMissing('ask_add_vehicle')
+            ->assertSessionHas('success', 'Cliente cadastrado com sucesso!');
+    }
+
+    #[Test]
+    public function customer_registration_shows_friendly_portuguese_validation_messages(): void
+    {
+        $company = Company::factory()->create();
+        $user = User::factory()->for($company)->create(['role' => 'admin', 'active' => true]);
+
+        $this->actingAs($user)
+            ->from(route('customer.create'))
+            ->followingRedirects()
+            ->post(route('customer.store'), [
+                'name' => '',
+                'create_user' => '0',
+            ])
+            ->assertOk()
+            ->assertSee('Não foi possível salvar os dados do cliente.')
+            ->assertSee('Informe o nome ou a razão social do cliente.');
     }
 
     #[Test]
@@ -78,12 +102,15 @@ class CustomerTest extends TestCase
         $formResponse = $this->get(route('customer.create'));
         $formResponse->assertSee('id="create-user" name="create_user" value="1" checked', false);
 
-        $this->post(route('customer.store'), [
+        $response = $this->post(route('customer.store'), [
             'name' => 'Cliente com Acesso',
             'name_fantasy' => 'Cliente Acesso',
             'email' => 'cliente-acesso@example.com',
             'create_user' => '1',
-        ])->assertRedirect(route('customer.index'))
+        ]);
+        $customer = Customer::where('email', 'cliente-acesso@example.com')->firstOrFail();
+        $response->assertRedirect(route('customer.show', $customer))
+            ->assertSessionMissing('ask_add_vehicle')
             ->assertSessionHas('temporary_password');
 
         $temporaryPassword = session('temporary_password');
@@ -92,10 +119,60 @@ class CustomerTest extends TestCase
                 && $mail->temporaryPassword === $temporaryPassword;
         });
 
-        $this->get(route('customer.index'))
+        $this->get(route('customer.show', $customer))
             ->assertOk()
             ->assertSee('Senha temporária:')
             ->assertSee($temporaryPassword);
+    }
+
+    #[Test]
+    public function creating_a_customer_with_one_vehicle_saves_it_and_offers_a_preselected_service_order(): void
+    {
+        $company = Company::factory()->create();
+        $user = User::factory()->for($company)->create(['role' => 'admin', 'active' => true]);
+        $brand = Brand::factory()->create();
+
+        $response = $this->actingAs($user)->post(route('customer.store'), [
+            'name' => 'Cliente com veículo',
+            'create_user' => '0',
+            'vehicles' => [[
+                'brand_id' => $brand->id,
+                'model' => 'Civic',
+                'plate' => 'CUS-1234',
+                'year' => 2022,
+                'color' => 'Prata',
+            ]],
+        ]);
+
+        $customer = Customer::where('name', 'Cliente com veículo')->firstOrFail();
+        $vehicle = Vehicle::where('plate', 'CUS-1234')->firstOrFail();
+
+        $response->assertRedirect(route('customer.show', $customer))
+            ->assertSessionMissing('ask_create_service_order')
+            ->assertSessionMissing('service_order_vehicle_id')
+            ->assertSessionHas('success', 'Cliente e veículo cadastrados com sucesso!');
+        $this->assertDatabaseHas('vehicles', [
+            'id' => $vehicle->id,
+            'company_id' => $company->id,
+            'customer_id' => $customer->id,
+            'brand_id' => $brand->id,
+        ]);
+
+        $this->get(route('customer.show', $customer))
+            ->assertOk()
+            ->assertDontSee('Abrir uma ordem de serviço?')
+            ->assertSee('Nova OS')
+            ->assertSee('aria-label="Abrir nova ordem de serviço em outra aba"', false)
+            ->assertSee('text-[11px] font-medium', false)
+            ->assertSee('vehicle_id='.$vehicle->id);
+
+        $this->get(route('service-orders.create', [
+            'customer_id' => $customer->id,
+            'vehicle_id' => $vehicle->id,
+        ]))
+            ->assertOk()
+            ->assertSee('<option value="'.$customer->id.'" selected>', false)
+            ->assertSee('const initialVehicleId = '.$vehicle->id.';', false);
     }
 
     #[Test]
@@ -163,6 +240,13 @@ class CustomerTest extends TestCase
             ->assertSee('id="create-user"', false)
             ->assertSee('id="customer-document-feedback"', false)
             ->assertSee('id="customer-cep-feedback"', false)
+            ->assertSee('data-open-new-customer-vehicle-modal', false)
+            ->assertSee('new-customer-vehicles-list', false)
+            ->assertSee('border-l-green-500 bg-white px-4 py-4', false)
+            ->assertSee('id="new-customer-vehicle-year"', false)
+            ->assertSee('id="new-customer-vehicle-color"', false)
+            ->assertSee('Informe o ano de fabricação do veículo.', false)
+            ->assertSee('Informe a cor do veículo.', false)
             ->assertSeeInOrder(['CPF / CNPJ', 'Razão Social / Nome *', 'CEP', 'Rua / Logradouro']);
 
         $this->get(route('customer.edit', $customer))
@@ -207,6 +291,117 @@ class CustomerTest extends TestCase
     }
 
     #[Test]
+    public function customer_details_show_related_vehicles_and_service_orders_without_exposing_other_companies(): void
+    {
+        $company = Company::factory()->create();
+        $otherCompany = Company::factory()->create();
+        $user = User::factory()->for($company)->create(['role' => 'admin', 'active' => true]);
+        $customer = Customer::factory()->for($company)->create();
+        $otherCustomer = Customer::factory()->for($otherCompany)->create();
+        $brand = Brand::factory()->create();
+        $vehicle = Vehicle::factory()->create([
+            'company_id' => $company->id,
+            'customer_id' => $customer->id,
+            'brand_id' => $brand->id,
+            'plate' => 'ABC-1234',
+            'model' => 'Civic',
+        ]);
+        ServiceOrder::create([
+            'company_id' => $company->id,
+            'customer_id' => $customer->id,
+            'vehicle_id' => $vehicle->id,
+            'number' => 'OS-CUSTOMER-1',
+            'title' => 'Revisão preventiva',
+            'labor_cost' => 100,
+            'parts_cost' => 50,
+            'total' => 150,
+            'status' => 'open',
+            'entry_date' => '2026-01-15',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('customer.show', $customer))
+            ->assertOk()
+            ->assertSee('Veículos')
+            ->assertSee('Ordens de Serviço')
+            ->assertSee('ABC-1234')
+            ->assertSee('OS-CUSTOMER-1')
+            ->assertSee('Revisão preventiva')
+            ->assertSee('border-l-green-500', false)
+            ->assertSee('border-l-orange-600', false)
+            ->assertSee('open-customer-vehicle-modal', false);
+
+        $this->get(route('customer.show', $otherCustomer))->assertNotFound();
+    }
+
+    #[Test]
+    public function customer_edit_page_lists_related_records_and_can_open_the_vehicle_modal(): void
+    {
+        $company = Company::factory()->create();
+        $user = User::factory()->for($company)->create(['role' => 'admin', 'active' => true]);
+        $customer = Customer::factory()->for($company)->create();
+        $brand = Brand::factory()->create();
+        $vehicle = Vehicle::factory()->create([
+            'company_id' => $company->id,
+            'customer_id' => $customer->id,
+            'brand_id' => $brand->id,
+            'plate' => 'EDIT-123',
+            'model' => 'Fit',
+        ]);
+        ServiceOrder::create([
+            'company_id' => $company->id,
+            'customer_id' => $customer->id,
+            'vehicle_id' => $vehicle->id,
+            'number' => 'OS-EDIT-123',
+            'title' => 'Revisão para edição',
+            'labor_cost' => 100,
+            'parts_cost' => 50,
+            'total' => 150,
+            'status' => 'open',
+            'entry_date' => '2026-01-15',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('customer.edit', $customer))
+            ->assertOk()
+            ->assertSee('Veículos')
+            ->assertSee('Ordens de Serviço')
+            ->assertSee($vehicle->plate)
+            ->assertSee('OS-EDIT-123')
+            ->assertSee('border-l-green-500', false)
+            ->assertSee('border-l-orange-600', false)
+            ->assertDontSee('Ver veículo')
+            ->assertDontSee('Ver ordem')
+            ->assertSee('open-customer-vehicle-modal', false)
+            ->assertSee('name="year" type="number" min="1900"', false)
+            ->assertSee('name="color" maxlength="50" required', false);
+    }
+
+    #[Test]
+    public function customer_registration_requires_vehicle_year_and_color_with_clear_messages(): void
+    {
+        $company = Company::factory()->create();
+        $user = User::factory()->for($company)->create(['role' => 'admin', 'active' => true]);
+        $brand = Brand::factory()->create();
+
+        $this->actingAs($user)
+            ->from(route('customer.create'))
+            ->followingRedirects()
+            ->post(route('customer.store'), [
+                'name' => 'Cliente com veículo incompleto',
+                'create_user' => '0',
+                'vehicles' => [[
+                    'brand_id' => $brand->id,
+                    'model' => 'Civic',
+                    'plate' => 'REQ-1234',
+                ]],
+            ])
+            ->assertOk()
+            ->assertSee('Informe o ano de fabricação do veículo.')
+            ->assertSee('Informe a cor do veículo.');
+    }
+
+    #[Test]
     public function customer_document_validates_and_normalizes_cpf_and_cnpj(): void
     {
         $company = Company::factory()->create();
@@ -223,7 +418,7 @@ class CustomerTest extends TestCase
                     'cpf_cnpj' => $document,
                     'create_user' => '0',
                 ])
-                ->assertRedirect(route('customer.index'));
+                ->assertRedirect(route('customer.show', Customer::where('cpf_cnpj', $normalizedDocument)->firstOrFail()));
 
             $this->assertDatabaseHas('customers', [
                 'company_id' => $company->id,

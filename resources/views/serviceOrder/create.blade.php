@@ -38,7 +38,11 @@
                                 {{-- Cliente --}}
                                 <div>
                                     <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2"> Cliente Proprietário <span class="text-red-600 dark:text-red-400" aria-hidden="true">*</span> </label>
-                                    <select name="customer_id" id="customer_id" class="w-full" required placeholder="Buscar por nome ou CPF..."></select>
+                                    <select name="customer_id" id="customer_id" class="w-full" required placeholder="Buscar por nome ou CPF...">
+                                        @if($selectedCustomer)
+                                            <option value="{{ $selectedCustomer->id }}" selected>{{ $selectedCustomer->name }}</option>
+                                        @endif
+                                    </select>
                                     @error('customer_id') <p class="text-red-600 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
                                 </div>
 
@@ -160,6 +164,68 @@
     @push('scripts')
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            const vehicleSelect = document.getElementById('vehicle_id');
+            const btnNewVehicle = document.getElementById('btn-new-vehicle');
+            const vehicleMsg = document.getElementById('vehicle-msg');
+            const initialCustomerId = @json($selectedCustomer?->id ?? old('customer_id'));
+            const initialVehicleId = @json($selectedVehicle?->id ?? old('vehicle_id'));
+
+            function loadCustomerVehicles(customerId, preferredVehicleId = null) {
+                vehicleSelect.replaceChildren(new Option('Carregando veículos...', ''));
+                vehicleSelect.disabled = true;
+                btnNewVehicle.classList.add('hidden');
+                btnNewVehicle.classList.remove('flex');
+                vehicleMsg.classList.add('hidden');
+
+                if (!customerId) {
+                    vehicleSelect.replaceChildren(new Option('Selecione o cliente primeiro', ''));
+                    return;
+                }
+
+                btnNewVehicle.href = `{{ route('vehicles.create') }}?customer_id=${encodeURIComponent(customerId)}`;
+
+                fetch(`/api/customers/${encodeURIComponent(customerId)}/vehicles`)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Não foi possível carregar os veículos.');
+                        }
+                        return response.json();
+                    })
+                    .then(vehicles => {
+                        vehicleSelect.replaceChildren(new Option(
+                            vehicles.length ? 'Selecione o veículo' : 'Nenhum veículo encontrado',
+                            ''
+                        ));
+
+                        vehicles.forEach(vehicle => {
+                            vehicleSelect.add(new Option(
+                                `${vehicle.plate.toUpperCase()} - ${vehicle.model}`,
+                                vehicle.id
+                            ));
+                        });
+
+                        if (vehicles.length) {
+                            vehicleSelect.disabled = false;
+                            if (preferredVehicleId && vehicles.some(vehicle => String(vehicle.id) === String(preferredVehicleId))) {
+                                vehicleSelect.value = preferredVehicleId;
+                            }
+                            btnNewVehicle.classList.remove('hidden');
+                            btnNewVehicle.classList.add('flex');
+                            return;
+                        }
+
+                        btnNewVehicle.classList.remove('hidden');
+                        btnNewVehicle.classList.add('flex');
+                        vehicleMsg.textContent = 'Este cliente não possui veículos cadastrados.';
+                        vehicleMsg.classList.remove('hidden');
+                    })
+                    .catch(() => {
+                        vehicleSelect.replaceChildren(new Option('Não foi possível carregar os veículos', ''));
+                        vehicleMsg.textContent = 'Não foi possível carregar os veículos. Tente novamente.';
+                        vehicleMsg.classList.remove('hidden');
+                    });
+            }
+
             // 1. Inicializa o TomSelect para Busca Dinâmica de Clientes
             const customerSelect = new TomSelect('#customer_id', {
                 valueField: 'id',
@@ -167,65 +233,22 @@
                 searchField: 'name',
                 loadThrottle: 400,
                 load: function(query, callback) {
-                    fetch(`{{ route('customers.search') }}?q=${encodeURIComponent(query)}`)
-                        .then(res => res.json())
+                    fetch(`{{ route('customers.search') }}?qsearch=${encodeURIComponent(query)}`)
+                        .then(response => {
+                            if (!response.ok) {
+                                throw new Error('Falha ao pesquisar clientes.');
+                            }
+                            return response.json();
+                        })
                         .then(json => callback(json))
                         .catch(() => callback());
                 },
                 // EVENTO QUANDO SELECIONA O CLIENTE
                 onChange: function(customerId) {
-                    const vehicleSelect = document.getElementById('vehicle_id');
-                    const btnNewVehicle = document.getElementById('btn-new-vehicle');
-                    const vehicleMsg = document.getElementById('vehicle-msg');
-
-                    // Reset inicial dos campos de veículo
-                    vehicleSelect.innerHTML = '<option value="">Carregando veículos...</option>';
-                    vehicleSelect.disabled = true;
-                    btnNewVehicle.classList.add('hidden');
-                    btnNewVehicle.classList.remove('flex');
-                    vehicleMsg.classList.add('hidden');
-
-                    if (!customerId) {
-                        vehicleSelect.innerHTML = '<option value="">Selecione o cliente primeiro</option>';
-                        return;
-                    }
-
-                    // AJAX: Busca veículos do cliente na empresa logada
-                    fetch(`/api/customers/${customerId}/vehicles`)
-                        .then(res => {
-                            if (!res.ok) throw new Error('Erro HTTP: ' + res.status);
-                            return res.json();
-                        })
-                        .then(data => {
-                            vehicleSelect.innerHTML = '<option value="">Selecione o veículo</option>';
-                            
-                            if (data.length > 0) {
-                                data.forEach(v => {
-                                    vehicleSelect.innerHTML += `<option value="${v.id}">${v.plate.toUpperCase()} - ${v.model}</option>`;
-                                });
-                                vehicleSelect.disabled = false;
-                                btnNewVehicle.classList.remove('hidden'); // Opcional: mostrar para cadastrar outro carro
-                                btnNewVehicle.classList.add('flex'); // Exibe o ícone e o texto alinhados
-
-                                // Restaura o veículo selecionado em caso de erro de validação
-                                @if(old('vehicle_id'))
-                                    if (document.querySelector(`#vehicle_id option[value="{{ old('vehicle_id') }}"]`)) {
-                                        vehicleSelect.value = "{{ old('vehicle_id') }}";
-                                    }
-                                @endif
-                            } else {
-                                vehicleSelect.innerHTML = '<option value="">Nenhum veículo encontrado</option>';
-                                vehicleSelect.disabled = true;
-                                // Ativa alerta e botão de novo veículo
-                                btnNewVehicle.classList.remove('hidden');
-                                btnNewVehicle.classList.add('flex');
-                                vehicleMsg.classList.remove('hidden');
-                            }
-                        })
-                        .catch((error) => {
-                            console.error('Erro ao buscar veículos:', error);
-                            vehicleSelect.innerHTML = '<option value="">Erro ao buscar veículos</option>';
-                        });
+                    const preferredVehicleId = String(customerId) === String(initialCustomerId)
+                        ? initialVehicleId
+                        : null;
+                    loadCustomerVehicles(customerId, preferredVehicleId);
                 },
                 render: {
                     option: (data, escape) => `<div class="px-3 py-2 text-gray-800 dark:text-gray-200">${escape(data.name)}</div>`,
@@ -261,12 +284,19 @@
             }
             statusSelect.addEventListener('change', handleStatusChange);
 
-            // 4. Lógica de Valores Antigos (Old) em caso de erro de validação
-            @if(old('customer_id'))
-                @php $oldC = \App\Models\Customer::find(old('customer_id')); @endphp
-                @if($oldC)
-                    customerSelect.addOption({id: '{{ $oldC->id }}', name: '{{ $oldC->name }}'});
-                    customerSelect.setValue('{{ $oldC->id }}');
+            // 4. Restaura o cliente e veículo previamente selecionados.
+            @if($selectedCustomer)
+                customerSelect.setValue(@js($selectedCustomer->id), true);
+                loadCustomerVehicles(@js($selectedCustomer->id), initialVehicleId);
+            @elseif(old('customer_id'))
+                @php
+                    $oldCustomer = \App\Models\Customer::where('company_id', auth()->user()->company_id)
+                        ->find(old('customer_id'));
+                @endphp
+                @if($oldCustomer)
+                    customerSelect.addOption({id: @js($oldCustomer->id), name: @js($oldCustomer->name)});
+                    customerSelect.setValue(@js($oldCustomer->id), true);
+                    loadCustomerVehicles(@js($oldCustomer->id), initialVehicleId);
                 @endif
             @endif
         });

@@ -19,6 +19,9 @@ const initializeDocumentAddressLookup = () => {
         error: 'text-red-600 dark:text-red-400',
         loading: 'text-orange-600 dark:text-orange-400',
     };
+    const defaultDocumentFeedback = documentFeedback.id === 'customer-document-feedback'
+        ? 'Informe um CPF ou CNPJ válido. CNPJs numéricos podem preencher os dados automaticamente.'
+        : 'CNPJs numéricos válidos consultam dados públicos na BrasilAPI.';
 
     const setFeedback = (element, message, style = 'neutral') => {
         element.className = `text-xs mt-1 ${feedbackStyles[style]}`;
@@ -271,7 +274,7 @@ const initializeDocumentAddressLookup = () => {
         const document = normalizeDocument(documentInput.value);
 
         if (!document) {
-            setFeedback(documentFeedback, 'CNPJs numéricos válidos consultam dados públicos na BrasilAPI.', 'neutral');
+            setFeedback(documentFeedback, defaultDocumentFeedback, 'neutral');
             return;
         }
 
@@ -299,7 +302,9 @@ const initializeDocumentAddressLookup = () => {
         if (!/^\d{14}$/.test(document)) {
             setFeedback(
                 documentFeedback,
-                'CNPJ válido. A consulta automática está disponível para CNPJs numéricos; preencha os dados manualmente.',
+                documentFeedback.id === 'customer-document-feedback'
+                    ? 'CNPJ válido. Para buscar os dados automaticamente, informe um CNPJ somente com números.'
+                    : 'CNPJ válido. A consulta automática está disponível para CNPJs numéricos; preencha os dados manualmente.',
                 'success',
             );
             return;

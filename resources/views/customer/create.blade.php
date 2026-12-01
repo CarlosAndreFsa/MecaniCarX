@@ -14,6 +14,10 @@
                        class="w-full sm:w-auto px-5 py-2 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition font-semibold text-sm shadow-sm text-center">
                         Cancelar
                     </a>
+                    <button type="button" data-open-new-customer-vehicle-modal
+                            class="w-full sm:w-auto px-4 py-2 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 rounded-xl border border-green-200 dark:border-green-800 hover:bg-green-100 dark:hover:bg-green-900/40 transition font-semibold text-sm">
+                        Adicionar veículo
+                    </button>
                     <button type="submit" form="main-form"
                             class="w-full sm:w-auto px-5 py-2 bg-orange-600 text-white rounded-xl hover:bg-orange-700 shadow-lg shadow-orange-600/20 transition font-bold text-sm">
                         Salvar Cliente
