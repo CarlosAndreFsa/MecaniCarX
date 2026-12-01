@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Traits\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ServiceOrder extends Model
@@ -13,16 +14,20 @@ class ServiceOrder extends Model
         'company_id',
         'customer_id',
         'vehicle_id',
+        'mechanic_id',
         'number',
         'title',
         'technical_description',
         'customer_description',
+        'parts_request',
         'labor_cost',
         'parts_cost',
         'total',
         'status',
         'entry_date',
+        'entry_time',
         'delivery_date',
+        'delivery_time',
     ];
 
     protected static function booted()
@@ -48,6 +53,18 @@ class ServiceOrder extends Model
     public function vehicle() : BelongsTo
     {
         return $this->belongsTo(Vehicle::class);
+    }
+
+    public function mechanic(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'mechanic_id');
+    }
+
+    public function statusHistories(): HasMany
+    {
+        return $this->hasMany(ServiceOrderStatusHistory::class)
+            ->orderBy('changed_at')
+            ->orderBy('id');
     }
 
     public function accountReceivable(): HasOne

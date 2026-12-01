@@ -134,6 +134,7 @@ Route::middleware(['auth',
     Route::post('service-orders/store', [ServiceOrderController::class, 'store'])->name('service-orders.store');
     Route::get('service-orders/{service_order}/edit', [ServiceOrderController::class, 'edit'])->name('service-orders.edit');
     Route::put('service-orders/{service_order}', [ServiceOrderController::class, 'update'])->name('service-orders.update');
+    Route::patch('service-orders/{service_order}/advance-status', [ServiceOrderController::class, 'advanceStatus'])->name('service-orders.advance-status');
     Route::get('service-orders/{service_order}/show', [ServiceOrderController::class, 'show'])->name('service-orders.show');
     Route::delete('service-orders/{service_order}', [ServiceOrderController::class, 'destroy'])->name('service-orders.destroy');
     Route::get('service-orders/{service_order}/pdf', [ServiceOrderController::class, 'generatePdf'])->name('service-orders.pdf');

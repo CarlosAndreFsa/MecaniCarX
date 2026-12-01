@@ -26,15 +26,25 @@
                 <div>
                     <p class="text-sm font-medium text-gray-500">Data de Entrada</p>
                     <p class="text-base text-gray-800">
-                        {{ \Carbon\Carbon::parse($service_order->entry_date)->format('d/m/Y') }} 
+                        {{ \Carbon\Carbon::parse($service_order->entry_date)->format('d/m/Y') }}
+                        @if($service_order->entry_time)
+                            às {{ substr($service_order->entry_time, 0, 5) }}
+                        @endif
                     </p>
                 </div>
 
                 {{-- DATA DE SAÍDA --}} 
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Data de Saída</p>
+                    <p class="text-sm font-medium text-gray-500">Previsão de Saída</p>
                     <p class="text-base text-gray-800">
-                        {{ $service_order->delivery_date ? \Carbon\Carbon::parse($service_order->delivery_date)->format('d/m/Y') : '---' }} 
+                        @if($service_order->delivery_date)
+                            {{ \Carbon\Carbon::parse($service_order->delivery_date)->format('d/m/Y') }}
+                            @if($service_order->delivery_time)
+                                às {{ substr($service_order->delivery_time, 0, 5) }}
+                            @endif
+                        @else
+                            ---
+                        @endif
                     </p>
                 </div>
 

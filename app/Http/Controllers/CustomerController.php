@@ -150,6 +150,7 @@ class CustomerController extends Controller
             'address.zip_code' => 'nullable|string|max:20',
             'address.complement' => 'nullable|string|max:255',
             'create_user' => 'nullable|boolean',
+            'return_to_service_order' => 'nullable|boolean',
             'vehicles' => 'nullable|array',
             'vehicles.*' => 'array:brand_id,model,plate,year,color',
             'vehicles.*.brand_id' => ['required', Rule::exists('brands', 'id')],
@@ -167,7 +168,7 @@ class CustomerController extends Controller
         $data['name_fantasy'] ??= '';
         $vehicles = $data['vehicles'] ?? [];
         $address = $data['address'] ?? null;
-        unset($data['vehicles'], $data['address'], $data['create_user']);
+        unset($data['vehicles'], $data['address'], $data['create_user'], $data['return_to_service_order']);
 
         if ($request->boolean('create_user')) {
             $request->validate([
@@ -207,7 +208,10 @@ class CustomerController extends Controller
             default => $vehicles ? 'Cliente e veículos cadastrados com sucesso!' : 'Cliente cadastrado com sucesso!',
         };
         $redirect = redirect()
-            ->route('customer.show', $customer)
+            ->route(
+                $request->boolean('return_to_service_order') ? 'service-orders.create' : 'customer.show',
+                $request->boolean('return_to_service_order') ? ['customer_id' => $customer->id] : $customer
+            )
             ->with('success', $successMessage);
 
         if ($request->boolean('create_user')) {

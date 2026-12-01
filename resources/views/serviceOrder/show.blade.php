@@ -11,12 +11,6 @@
         'completed' => 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400',
         'canceled' => 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400',
     ];
-    $statusLabels = [
-        'open' => 'Aberta',
-        'in_progress' => 'Em andamento',
-        'completed' => 'Concluída',
-        'canceled' => 'Cancelada'
-    ];
 @endphp
 
 <x-app-layout>
@@ -81,6 +75,12 @@
                 </div>
             </div>
 
+            @if(session('success'))
+                <div class="rounded-xl border-l-4 border-green-500 bg-green-50 p-4 text-sm font-semibold text-green-800 dark:border-green-400 dark:bg-green-900/20 dark:text-green-300" role="status">
+                    {{ session('success') }}
+                </div>
+            @endif
+
             {{-- GRID DE CONTEÚDO --}}
             <div class="grid grid-cols-1 gap-6">
                 
@@ -97,31 +97,157 @@
                             <p class="text-base font-bold text-gray-800 dark:text-gray-200 truncate"> {{ $service_order->customer->name }} </p>
                         </div> 
 
+                        @if(auth()->user()->role !== 'client')
+                            <div>
+                                <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Profissional selecionado</p>
+                                <p class="text-base font-bold text-gray-800 dark:text-gray-200">{{ $service_order->mechanic?->name ?? 'Nenhum profissional selecionado' }}</p>
+                            </div>
+                        @endif
+
                         <div>
                             <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Data Entrada</p>
                             <p class="text-base text-gray-800 dark:text-gray-300 font-bold">
-                                {{ \Carbon\Carbon::parse($service_order->entry_date)->format('d/m/Y') }} 
+                                {{ \Carbon\Carbon::parse($service_order->entry_date)->format('d/m/Y') }}
+                                @if($service_order->entry_time)
+                                    às {{ substr($service_order->entry_time, 0, 5) }}
+                                @endif
                             </p>
                         </div>
 
                         <div>
-                            <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Data Saída</p>
+                            <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Previsão de Saída</p>
                             <p class="text-base text-gray-800 dark:text-gray-300 font-bold">
-                                {{ $service_order->delivery_date ? \Carbon\Carbon::parse($service_order->delivery_date)->format('d/m/Y') : '---' }} 
+                                @if($service_order->delivery_date)
+                                    {{ \Carbon\Carbon::parse($service_order->delivery_date)->format('d/m/Y') }}
+                                    @if($service_order->delivery_time)
+                                        às {{ substr($service_order->delivery_time, 0, 5) }}
+                                    @endif
+                                @else
+                                    ---
+                                @endif
                             </p>
+                        </div>
+
+                        <div>
+                            <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Duração prevista</p>
+                            <p class="text-base text-gray-800 dark:text-gray-300 font-bold">{{ $estimatedDuration }}</p>
                         </div>
 
                         <div>
                             <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Status OS</p>
                             <span class="px-3 py-1 text-[10px] font-black rounded-lg uppercase inline-block {{ $statusClasses[$service_order->status] ?? 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300' }}">
-                                {{ $statusLabels[$service_order->status] ?? $service_order->status }}
+                                {{ $statusLabel }}
                             </span>
                         </div> 
                     </div>
                 </div> 
 
+                <div class="bg-white dark:bg-gray-800 border border-l-4 border-gray-100 border-l-green-500 dark:border-gray-700 dark:border-l-green-400 rounded-2xl shadow-sm p-6">
+                    <h3 class="text-lg font-black text-gray-700 dark:text-gray-200 mb-4 uppercase tracking-tighter">Dados do veículo</h3>
+                    @if($service_order->vehicle)
+                        <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                            <div>
+                                <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Marca e modelo</p>
+                                <p class="font-bold text-gray-800 dark:text-gray-200">
+                                    {{ trim(($service_order->vehicle->brand?->name ?? '').' '.$service_order->vehicle->model) }}
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Placa</p>
+                                <p class="font-bold uppercase text-gray-800 dark:text-gray-200">{{ $service_order->vehicle->plate }}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Ano</p>
+                                <p class="font-bold text-gray-800 dark:text-gray-200">{{ $service_order->vehicle->year ?: 'Não informado' }}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Cor</p>
+                                <p class="font-bold text-gray-800 dark:text-gray-200">{{ $service_order->vehicle->color ?: 'Não informada' }}</p>
+                            </div>
+                        </div>
+                    @else
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Nenhum veículo vinculado a esta ordem.</p>
+                    @endif
+                </div>
+
+                @if(auth()->user()->role !== 'client')
+                    <section class="bg-white dark:bg-gray-800 border border-l-4 border-gray-100 border-l-blue-500 dark:border-gray-700 dark:border-l-blue-400 rounded-2xl shadow-sm p-6">
+                        <h3 class="text-lg font-black text-gray-700 dark:text-gray-200 mb-4 uppercase tracking-tighter">Gestão de permanência na oficina</h3>
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                            <div>
+                                <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Tempo total na oficina</p>
+                                <p class="text-lg font-bold text-gray-800 dark:text-gray-200">{{ $totalShopDuration }}</p>
+                                @if($service_order->statusHistories->first()?->is_baseline)
+                                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                        Histórico disponível a partir de {{ $service_order->statusHistories->first()->changed_at->format('d/m/Y H:i') }}; períodos anteriores não são estimados.
+                                    </p>
+                                @endif
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Última saída real informada</p>
+                                <p class="font-bold text-gray-800 dark:text-gray-200">
+                                    {{ $latestVehicleExit?->vehicle_exit_at?->format('d/m/Y H:i') ?? 'Ainda não registrada' }}
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Saída lançada no sistema</p>
+                                <p class="font-bold text-gray-800 dark:text-gray-200">
+                                    {{ $latestVehicleExit?->changed_at?->format('d/m/Y H:i') ?? 'Ainda não registrada' }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="mt-6">
+                            <h4 class="mb-3 text-sm font-bold text-gray-700 dark:text-gray-200">Tempo por fase da OS</h4>
+                            @if($phaseTimeline)
+                                <div class="overflow-x-auto">
+                                    <table class="w-full min-w-[640px] text-left text-sm">
+                                        <thead class="border-b border-gray-200 text-xs uppercase text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                                            <tr>
+                                                <th class="py-2 pr-4">Fase</th>
+                                                <th class="py-2 pr-4">Registrada em</th>
+                                                <th class="py-2 pr-4">Tempo na fase</th>
+                                                <th class="py-2">Registrado por</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                                            @foreach($phaseTimeline as $phase)
+                                                <tr>
+                                                    <td class="py-3 pr-4 font-semibold text-gray-800 dark:text-gray-200">
+                                                        {{ $phase['label'] }}
+                                                        @if($phase['is_baseline'])
+                                                            <span class="block text-xs font-normal text-gray-500 dark:text-gray-400">Início do controle</span>
+                                                        @endif
+                                                    </td>
+                                                    <td class="py-3 pr-4 text-gray-600 dark:text-gray-300">
+                                                        {{ $phase['changed_at']->format('d/m/Y H:i') }}
+                                                        @if($phase['vehicle_exit_at'])
+                                                            <span class="block text-xs">Saída real: {{ $phase['vehicle_exit_at']->format('d/m/Y H:i') }}</span>
+                                                        @endif
+                                                    </td>
+                                                    <td class="py-3 pr-4 text-gray-600 dark:text-gray-300">{{ $phase['duration'] }}</td>
+                                                    <td class="py-3 text-gray-600 dark:text-gray-300">{{ $phase['changed_by'] }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @else
+                                <p class="text-sm text-gray-500 dark:text-gray-400">Ainda não há fases registradas.</p>
+                            @endif
+                        </div>
+                    </section>
+                @endif
+
+                @if(auth()->user()->role !== 'client')
+                    <div class="bg-white dark:bg-gray-800 border border-l-4 border-gray-100 border-l-green-500 dark:border-gray-700 dark:border-l-green-400 rounded-2xl shadow-sm p-6">
+                        <h3 class="text-lg font-black text-gray-700 dark:text-gray-200 mb-3 uppercase tracking-tighter">Peças solicitadas pelo profissional</h3>
+                        <p class="whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">{{ $service_order->parts_request ?: 'Nenhuma peça solicitada.' }}</p>
+                    </div>
+                @endif
+
                 {{-- CARD 2: TÍTULO E DETALHAMENTO --}} 
-                <div class="bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-2xl shadow-sm p-6 overflow-hidden">
+                <div class="bg-white dark:bg-gray-800 border border-l-4 border-gray-100 border-l-orange-600 dark:border-gray-700 dark:border-l-orange-400 rounded-2xl shadow-sm p-6 overflow-hidden">
                     <div class="mb-8">
                         <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Título do Serviço</p>
                         <p class="text-2xl text-gray-800 dark:text-white font-black leading-tight"> {{ $service_order->title }} </p>

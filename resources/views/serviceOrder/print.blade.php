@@ -16,6 +16,7 @@
         .total-box { background-color: #ea580c; color: white; padding: 15px; text-align: right; border-radius: 8px; }
         .signature-table { margin-top: 50px; width: 100%; }
         .signature-table td { border: none; border-top: 1px solid #333; text-align: center; width: 45%; padding-top: 5px; font-weight: bold; text-transform: uppercase; font-size: 9px; }
+        .writing-line { height: 20px; border-bottom: 1px solid #cbd5e1; }
     </style>
 </head>
 <body onload="window.print()">
@@ -74,22 +75,71 @@
             <tr>
                 <th class="bg-gray">Data de Entrada</th>
                 <th class="bg-gray">Previsão de Saída</th>
-                <th class="bg-gray">Status Atual</th>
+                <th class="bg-gray">Tempo estimado até a saída</th>
+                <th class="bg-gray">Status</th>
             </tr>
             <tr>
-                <td>{{ \Carbon\Carbon::parse($service_order->entry_date)->format('d/m/Y') }}</td>
-                <td>{{ $service_order->delivery_date ? \Carbon\Carbon::parse($service_order->delivery_date)->format('d/m/Y') : '---' }}</td>
-                <td><strong>{{ strtoupper($service_order->status) }}</strong></td>
+                <td>
+                    {{ \Carbon\Carbon::parse($service_order->entry_date)->format('d/m/Y') }}
+                    @if($service_order->entry_time) às {{ substr($service_order->entry_time, 0, 5) }} @endif
+                </td>
+                <td>
+                    @if($service_order->delivery_date)
+                        {{ \Carbon\Carbon::parse($service_order->delivery_date)->format('d/m/Y') }}
+                        @if($service_order->delivery_time) às {{ substr($service_order->delivery_time, 0, 5) }} @endif
+                    @else
+                        ---
+                    @endif
+                </td>
+                <td>{{ $estimatedDuration }}</td>
+                <td><strong>{{ $statusLabel }}</strong></td>
             </tr>
         </table>
+
+        @if(auth()->user()->role !== 'client')
+            <table class="table">
+                <tr>
+                    <th class="bg-gray">Profissional responsável</th>
+                </tr>
+                <tr>
+                    <td>{{ $service_order->mechanic?->name ?? 'Não atribuído' }}</td>
+                </tr>
+            </table>
+        @endif
 
         {{-- DESCRIÇÕES --}}
         <table class="table">
             <tr><th class="bg-gray">Relato do Cliente</th></tr>
             <tr><td>{{ $service_order->customer_description }}</td></tr>
             <tr><th class="bg-gray">Parecer Técnico</th></tr>
-            <tr><td style="height: 80px; vertical-align: top;">{{ $service_order->technical_description ?? 'Diagnóstico em andamento...' }}</td></tr>
+            <tr>
+                <td style="vertical-align: top;">
+                    @if($service_order->technical_description)
+                        {{ $service_order->technical_description }}
+                    @endif
+                    <div class="writing-line"></div>
+                    <div class="writing-line"></div>
+                    <div class="writing-line"></div>
+                    <div class="writing-line"></div>
+                </td>
+            </tr>
         </table>
+
+        @if(auth()->user()->role !== 'client')
+            <table class="table">
+                <tr><th class="bg-gray">Solicitação de Peças</th></tr>
+                <tr>
+                    <td style="vertical-align: top;">
+                        @if($service_order->parts_request)
+                            {{ $service_order->parts_request }}
+                        @endif
+                        <div class="writing-line"></div>
+                        <div class="writing-line"></div>
+                        <div class="writing-line"></div>
+                    </td>
+                </tr>
+            </table>
+        @endif
 
         {{-- FINANCEIRO --}}
         <table width="100%">

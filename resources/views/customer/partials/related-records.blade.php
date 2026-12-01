@@ -73,6 +73,9 @@
                         {{ $serviceOrder->vehicle ? $serviceOrder->vehicle->plate . ' · ' . $serviceOrder->vehicle->model : 'Sem veículo vinculado' }}
                         <span class="mx-1">·</span>
                         Entrada: {{ \Illuminate\Support\Carbon::parse($serviceOrder->entry_date)->format('d/m/Y') }}
+                        @if($serviceOrder->entry_time)
+                            às {{ substr($serviceOrder->entry_time, 0, 5) }}
+                        @endif
                         <span class="mx-1">·</span>
                         Total: R$ {{ number_format((float) $serviceOrder->total, 2, ',', '.') }}
                     </p>

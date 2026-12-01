@@ -22,6 +22,8 @@
     @csrf
     @if($customer)
         @method('PUT')
+    @elseif(request()->boolean('return_to_service_order'))
+        <input type="hidden" name="return_to_service_order" value="1">
     @endif
 
     <section class="bg-white dark:bg-gray-800 border border-l-4 border-gray-100 dark:border-gray-700 border-l-green-500 dark:border-l-green-400 rounded-2xl shadow-sm p-6">
