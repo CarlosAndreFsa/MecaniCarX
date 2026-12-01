@@ -16,6 +16,17 @@
                        class="w-full sm:w-auto px-5 py-2 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition font-semibold text-sm shadow-sm text-center">
                         Voltar
                     </a>
+                    <button type="button" @click="$dispatch('open-customer-vehicle-modal')"
+                       class="w-full sm:w-auto px-5 py-2 bg-green-600 text-white rounded-xl hover:bg-green-700 transition font-bold text-sm text-center shadow-sm">
+                        Cadastrar Veículo
+                    </button>
+                    <a href="{{ route('service-orders.create', array_filter([
+                            'customer_id' => $customer->id,
+                            'vehicle_id' => $serviceOrderVehicleId,
+                        ])) }}" target="_blank" rel="noopener"
+                       class="w-full sm:w-auto inline-flex items-center justify-center rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 dark:border-blue-800 dark:bg-gray-800 dark:text-blue-300 dark:hover:bg-gray-700">
+                        Nova OS
+                    </a>
                     <form method="POST" action="{{ route('customer.active', $customer) }}" class="m-0 w-full sm:w-auto">
                         @csrf
                         @method('PATCH')
@@ -32,6 +43,14 @@
             </div>
 
             @include('customer.partials.flash-message')
+            @if(session('temporary_password'))
+                <div class="rounded-xl border-l-4 border-blue-500 bg-blue-50 p-4 text-blue-800 dark:border-blue-400 dark:bg-blue-900/30 dark:text-blue-300" role="status">
+                    <p class="font-bold">Acesso temporário criado</p>
+                    <p class="mt-1 text-sm">E-mail: <strong>{{ session('temporary_email') }}</strong></p>
+                    <p class="text-sm">Senha temporária: <strong>{{ session('temporary_password') }}</strong></p>
+                </div>
+            @endif
+            @include('customer.partials.vehicle-modal')
 
             <section class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-sm p-6 overflow-hidden relative">
                 <div class="absolute top-0 left-0 w-1 h-full {{ $customer->active ? 'bg-green-500 dark:bg-green-400' : 'bg-red-500 dark:bg-red-400' }}"></div>
@@ -121,6 +140,110 @@
                         <p class="text-gray-500 dark:text-gray-400 font-medium">Nenhum endereço cadastrado para este cliente.</p>
                     </div>
                 @endif
+            </section>
+
+            <section x-data="{ activeTab: @js($activeTab) }" class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden">
+                <div class="border-b border-gray-100 dark:border-gray-700 px-4 sm:px-6">
+                    <nav class="flex gap-2 -mb-px overflow-x-auto" role="tablist" aria-label="Informações relacionadas ao cliente">
+                        <button type="button" role="tab"
+                                @click="activeTab = 'vehicles'"
+                                :aria-selected="activeTab === 'vehicles'"
+                                :class="activeTab === 'vehicles' ? 'border-orange-600 text-orange-600 dark:border-orange-400 dark:text-orange-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
+                                class="shrink-0 border-b-2 px-4 py-4 text-sm font-bold transition">
+                            Veículos <span class="ml-1 rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-xs">{{ $vehicles->total() }}</span>
+                        </button>
+                        <button type="button" role="tab"
+                                @click="activeTab = 'service-orders'"
+                                :aria-selected="activeTab === 'service-orders'"
+                                :class="activeTab === 'service-orders' ? 'border-orange-600 text-orange-600 dark:border-orange-400 dark:text-orange-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
+                                class="shrink-0 border-b-2 px-4 py-4 text-sm font-bold transition">
+                            Ordens de Serviço <span class="ml-1 rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-xs">{{ $serviceOrders->total() }}</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <div x-cloak x-show="activeTab === 'vehicles'" role="tabpanel" class="p-4 sm:p-6 space-y-4">
+                    @forelse($vehicles as $vehicle)
+                        <article class="flex flex-col gap-3 rounded-xl border border-l-4 border-gray-100 border-l-green-500 p-4 dark:border-gray-700 dark:border-l-green-400 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <h4 class="font-bold text-gray-800 dark:text-gray-200">{{ $vehicle->brand?->name }} {{ $vehicle->model }}</h4>
+                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                                    Placa: <span class="font-semibold text-gray-700 dark:text-gray-300">{{ $vehicle->plate }}</span>
+                                    <span class="mx-1">·</span>
+                                    Ano: {{ $vehicle->year ?: '—' }}
+                                    <span class="mx-1">·</span>
+                                    Cor: {{ $vehicle->color ?: '—' }}
+                                </p>
+                            </div>
+                            <a href="{{ route('vehicles.show', $vehicle) }}" target="_blank" rel="noopener"
+                               class="shrink-0 rounded-lg px-4 py-2 text-center text-sm font-bold text-orange-600 hover:bg-orange-50 dark:text-orange-400 dark:hover:bg-gray-700">
+                                Ver veículo
+                            </a>
+                        </article>
+                    @empty
+                        <div class="rounded-xl border border-dashed border-gray-300 dark:border-gray-600 px-4 py-10 text-center">
+                            <p class="font-semibold text-gray-700 dark:text-gray-200">Nenhum veículo cadastrado para este cliente.</p>
+                            <button type="button" @click="$dispatch('open-customer-vehicle-modal')"
+                               class="mt-4 inline-flex rounded-xl bg-orange-600 px-5 py-2 text-sm font-bold text-white transition hover:bg-orange-700">
+                                Cadastrar primeiro veículo
+                            </button>
+                        </div>
+                    @endforelse
+                    @if($vehicles->hasPages())
+                        <div class="pt-2">{{ $vehicles->links() }}</div>
+                    @endif
+                </div>
+
+                <div x-cloak x-show="activeTab === 'service-orders'" role="tabpanel" class="p-4 sm:p-6 space-y-4">
+                    @forelse($serviceOrders as $serviceOrder)
+                        @php
+                            $statusLabels = [
+                                'open' => 'Aberta',
+                                'in_progress' => 'Em andamento',
+                                'completed' => 'Concluída',
+                                'canceled' => 'Cancelada',
+                            ];
+                            $statusStyles = [
+                                'open' => 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+                                'in_progress' => 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300',
+                                'completed' => 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
+                                'canceled' => 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
+                            ];
+                        @endphp
+                        <article class="flex flex-col gap-3 rounded-xl border border-l-4 border-gray-100 border-l-orange-600 p-4 dark:border-gray-700 dark:border-l-orange-400 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h4 class="font-bold text-gray-800 dark:text-gray-200">OS {{ $serviceOrder->number }}</h4>
+                                    <span class="rounded-full px-3 py-1 text-xs font-bold {{ $statusStyles[$serviceOrder->status] ?? 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300' }}">
+                                        {{ $statusLabels[$serviceOrder->status] ?? ucfirst($serviceOrder->status) }}
+                                    </span>
+                                </div>
+                                <p class="mt-1 truncate text-sm font-medium text-gray-600 dark:text-gray-300">{{ $serviceOrder->title }}</p>
+                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                                    {{ $serviceOrder->vehicle ? $serviceOrder->vehicle->plate . ' · ' . $serviceOrder->vehicle->model : 'Sem veículo vinculado' }}
+                                    <span class="mx-1">·</span>
+                                    Entrada: {{ \Illuminate\Support\Carbon::parse($serviceOrder->entry_date)->format('d/m/Y') }}
+                                    @if($serviceOrder->entry_time)
+                                        às {{ substr($serviceOrder->entry_time, 0, 5) }}
+                                    @endif
+                                    <span class="mx-1">·</span>
+                                    Total: R$ {{ number_format((float) $serviceOrder->total, 2, ',', '.') }}
+                                </p>
+                            </div>
+                            <a href="{{ route('service-orders.show', $serviceOrder) }}" target="_blank" rel="noopener"
+                               class="shrink-0 rounded-lg px-4 py-2 text-center text-sm font-bold text-orange-600 hover:bg-orange-50 dark:text-orange-400 dark:hover:bg-gray-700">
+                                Ver ordem
+                            </a>
+                        </article>
+                    @empty
+                        <div class="rounded-xl border border-dashed border-gray-300 dark:border-gray-600 px-4 py-10 text-center">
+                            <p class="font-semibold text-gray-700 dark:text-gray-200">Nenhuma ordem de serviço cadastrada para este cliente.</p>
+                        </div>
+                    @endforelse
+                    @if($serviceOrders->hasPages())
+                        <div class="pt-2">{{ $serviceOrders->links() }}</div>
+                    @endif
+                </div>
             </section>
         </div>
     </div>

@@ -47,18 +47,24 @@ class VehicleController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(Request $request)
     {
         if (auth()->user()->role === 'client') {
             abort(403, 'Usuário cliente não pode cadastrar veículos.');
         }
 
         $companyId = auth()->user()->company_id;
-        
+
+        $selectedCustomer = null;
+        if ($request->filled('customer_id')) {
+            $selectedCustomer = Customer::where('company_id', $companyId)
+                ->findOrFail($request->input('customer_id'));
+        }
+
         $customers = Customer::where('company_id', $companyId)->orderBy('name')->get();
         $brands = Brand::orderBy('name')->get(); // Marcas são globais
 
-        return view('vehicle.create', compact('customers', 'brands'));
+        return view('vehicle.create', compact('customers', 'brands', 'selectedCustomer'));
     }
 
     /**
@@ -71,6 +77,7 @@ class VehicleController extends Controller
         }
 
         $companyId = auth()->user()->company_id;
+        $modalRequiredRule = $request->expectsJson() ? 'required' : 'nullable';
 
         $data = $request->validate([
             'customer_id' => [
@@ -90,13 +97,45 @@ class VehicleController extends Controller
                     return $query->where('company_id', $companyId);
                 }),
             ],
-            'year' => 'nullable|integer|min:1900|max:' . (date('Y') + 1),
-            'color' => 'nullable|string|max:50',
+            'year' => $modalRequiredRule . '|integer|min:1900|max:' . (date('Y') + 1),
+            'color' => $modalRequiredRule . '|string|max:50',
+        ], [
+            'customer_id.required' => 'Selecione o cliente proprietário do veículo.',
+            'customer_id.exists' => 'O cliente selecionado não foi encontrado na sua empresa.',
+            'brand_id.required' => 'Selecione a marca do veículo.',
+            'brand_id.exists' => 'A marca selecionada não é válida. Escolha uma marca da lista.',
+            'model.required' => 'Informe o modelo do veículo.',
+            'model.string' => 'O modelo deve ser informado em texto.',
+            'model.max' => 'O modelo deve ter no máximo 255 caracteres.',
+            'plate.required' => 'Informe a placa do veículo.',
+            'plate.string' => 'A placa deve ser informada em texto.',
+            'plate.max' => 'A placa deve ter no máximo 20 caracteres.',
+            'plate.unique' => 'Esta placa já está cadastrada. Confira o número e tente novamente.',
+            'year.required' => 'Informe o ano de fabricação do veículo.',
+            'year.integer' => 'Informe um ano válido, usando apenas números.',
+            'year.min' => 'O ano deve ser igual ou superior a 1900.',
+            'year.max' => 'O ano não pode ser posterior ao próximo ano.',
+            'color.required' => 'Informe a cor do veículo.',
+            'color.string' => 'A cor deve ser informada em texto.',
+            'color.max' => 'A cor deve ter no máximo 50 caracteres.',
         ]);
 
         $data['company_id'] = $companyId;
 
-        Vehicle::create($data);
+        $vehicle = Vehicle::create($data);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Veículo cadastrado com sucesso!',
+                'vehicle_id' => $vehicle->id,
+            ], 201);
+        }
+
+        if ((string) $request->query('return_to_customer') === (string) $data['customer_id']) {
+            return redirect()
+                ->route('customer.show', $data['customer_id'])
+                ->with('success', 'Veículo cadastrado com sucesso!');
+        }
 
         return redirect()->route('vehicles.index')->with('success', 'Veículo cadastrado com sucesso!');
     }
@@ -115,7 +154,7 @@ class VehicleController extends Controller
             abort(403, 'Acesso não autorizado.');
         }
 
-        $vehicle->load(['customer', 'brand']);
+        $vehicle->load(['customer.address', 'brand']);
 
         return view('vehicle.show', compact('vehicle'));
     }

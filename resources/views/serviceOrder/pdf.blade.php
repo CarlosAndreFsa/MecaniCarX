@@ -135,6 +135,11 @@
             font-size: 9px;
             font-weight: bold;
         }
+
+        .writing-line {
+            height: 18px;
+            border-bottom: 1px solid #cbd5e1;
+        }
     </style>
 </head>
 
@@ -206,21 +211,46 @@
     <table class="table">
         <thead>
             <tr>
-                <th width="33%">DATA DE ENTRADA</th>
-                <th width="33%">PREVISÃO DE SAÍDA</th>
-                <th width="33%">STATUS</th>
+                <th width="25%">DATA DE ENTRADA</th>
+                <th width="25%">PREVISÃO DE SAÍDA</th>
+                <th width="25%">TEMPO ESTIMADO ATÉ A SAÍDA</th>
+                <th width="25%">STATUS</th>
             </tr>
         </thead>
         <tbody>
             <tr>
-                <td class="value">{{ \Carbon\Carbon::parse($service_order->entry_date)->format('d/m/Y') }}</td>
                 <td class="value">
-                    {{ $service_order->delivery_date ? \Carbon\Carbon::parse($service_order->delivery_date)->format('d/m/Y') : '---' }}
+                    {{ \Carbon\Carbon::parse($service_order->entry_date)->format('d/m/Y') }}
+                    @if($service_order->entry_time) às {{ substr($service_order->entry_time, 0, 5) }} @endif
                 </td>
-                <td class="value" style="text-transform: uppercase;">{{ $service_order->status }}</td>
+                <td class="value">
+                    @if($service_order->delivery_date)
+                        {{ \Carbon\Carbon::parse($service_order->delivery_date)->format('d/m/Y') }}
+                        @if($service_order->delivery_time) às {{ substr($service_order->delivery_time, 0, 5) }} @endif
+                    @else
+                        ---
+                    @endif
+                </td>
+                <td class="value">{{ $estimatedDuration }}</td>
+                <td class="value" style="text-transform: uppercase;">{{ $statusLabel }}</td>
             </tr>
         </tbody>
     </table>
+
+    @if(auth()->user()->role !== 'client')
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>PROFISSIONAL RESPONSÁVEL</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>{{ $service_order->mechanic?->name ?? 'Não atribuído' }}</td>
+                </tr>
+            </tbody>
+        </table>
+    @endif
 
     {{-- DESCRIÇÃO --}}
     <table class="table">
@@ -236,12 +266,39 @@
                     <p style="margin-top:5px;">{{ $service_order->customer_description }}</p>
                     <hr style="border: 0; border-top: 1px solid #eee; margin: 10px 0;">
                     <span class="label">Parecer Técnico:</span>
-                    <p style="margin-top:5px;">
-                        {{ $service_order->technical_description ?? 'Diagnóstico em andamento.' }}</p>
+                    @if($service_order->technical_description)
+                        <p style="margin-top:5px;">{{ $service_order->technical_description }}</p>
+                    @endif
+                    <div class="writing-line"></div>
+                    <div class="writing-line"></div>
+                    <div class="writing-line"></div>
+                    <div class="writing-line"></div>
                 </td>
             </tr>
         </tbody>
     </table>
+
+    @if(auth()->user()->role !== 'client')
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>SOLICITAÇÃO DE PEÇAS</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="vertical-align: top;">
+                        @if($service_order->parts_request)
+                            {!! nl2br(e($service_order->parts_request)) !!}
+                        @endif
+                        <div class="writing-line"></div>
+                        <div class="writing-line"></div>
+                        <div class="writing-line"></div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    @endif
 
     {{-- FINANCEIRO --}}
     <table class="footer-table">

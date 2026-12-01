@@ -98,6 +98,7 @@ class ServiceOrderSeeder extends Seeder
             $deliveryDate = $scenario === 'completed'
                 ? $entryDate->copy()->addDays(fake()->numberBetween(1, 30))->toDateString()
                 : null;
+            $deliveryTime = $deliveryDate ? fake()->time('H:i:s') : null;
             $laborCents = fake()->numberBetween(5000, 250000);
             $partsCents = fake()->numberBetween(0, 750000);
 
@@ -105,6 +106,7 @@ class ServiceOrderSeeder extends Seeder
                 $company,
                 $customerId,
                 $deliveryDate,
+                $deliveryTime,
                 $entryDate,
                 $laborCents,
                 $number,
@@ -126,7 +128,9 @@ class ServiceOrderSeeder extends Seeder
                     'total' => ($laborCents + $partsCents) / 100,
                     'status' => $scenario,
                     'entry_date' => $entryDate->toDateString(),
+                    'entry_time' => $entryDate->format('H:i:s'),
                     'delivery_date' => $deliveryDate,
+                    'delivery_time' => $deliveryTime,
                 ]);
             });
         }
