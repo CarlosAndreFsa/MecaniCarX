@@ -3,6 +3,8 @@
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\ClientAccountReceivableController;
+use App\Http\Controllers\ClientPreviewController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ServiceOrderController;
@@ -27,6 +29,13 @@ Route::post('/contato', [ContactController::class, 'store'])
 
 Route::middleware(['auth', 'company', 'active', 'password.changed'])->get('/dashboard', [DashboardController::class, 'index'])
     ->name('dashboard');
+
+Route::middleware('auth')
+    ->post('/dev/client-preview/stop', [ClientPreviewController::class, 'stop'])
+    ->name('client-preview.stop');
+Route::middleware(['auth', 'company', 'active', 'password.changed', 'role:admin'])
+    ->post('/dev/client-preview/{customer}', [ClientPreviewController::class, 'start'])
+    ->name('client-preview.start');
 
 Route::middleware(['auth', 'company', 'active', 'password.changed'])->group(function () {
     Route::get('/alterar-senha-temporaria', function () {
@@ -98,47 +107,48 @@ Route::middleware(['auth',
     'password.changed',
     'role:admin,super-admin,employee,client'])->group(function(){
    
-    Route::get('/users', [UserController::class,'index'])->name('users.index');
-    Route::get('/users/create', [UserController::class,'create'])->name('users.create');
-    Route::post('/users/store', [UserController::class,'store'])->name('users.store');
-    Route::get('/users/{user}/edit', [UserController::class,'edit'])->name('users.edit');
-    Route::put('/users/{user}', [UserController::class,'update'])->name('users.update');
-    Route::patch('/users/{user}/active', [UserController::class, 'active'])->name('users.active');
+    Route::get('/users', [UserController::class,'index'])->middleware('role:admin,super-admin,employee')->name('users.index');
+    Route::get('/users/create', [UserController::class,'create'])->middleware('role:admin,super-admin,employee')->name('users.create');
+    Route::post('/users/store', [UserController::class,'store'])->middleware('role:admin,super-admin,employee')->name('users.store');
+    Route::get('/users/{user}/edit', [UserController::class,'edit'])->middleware('role:admin,super-admin,employee')->name('users.edit');
+    Route::put('/users/{user}', [UserController::class,'update'])->middleware('role:admin,super-admin,employee')->name('users.update');
+    Route::patch('/users/{user}/active', [UserController::class, 'active'])->middleware('role:admin,super-admin,employee')->name('users.active');
 
     //CUSTOMER
-    Route::get('customer/', [CustomerController::class, 'index'])->name('customer.index');
-    Route::get('customer/create', [CustomerController::class, 'create'])->name('customer.create');
-    Route::post('customer/store', [CustomerController::class, 'store'])->name('customer.store');
-    Route::get('customer/{customer}/edit', [CustomerController::class, 'edit'])->name('customer.edit');
-    Route::patch('customer/{customer}/active', [CustomerController::class, 'active'])->name('customer.active');
-    Route::put('customer/{customer}', [CustomerController::class, 'update'])->name('customer.update');
+    Route::get('customer/', [CustomerController::class, 'index'])->middleware('role:admin,super-admin,employee')->name('customer.index');
+    Route::get('customer/create', [CustomerController::class, 'create'])->middleware('role:admin,super-admin,employee')->name('customer.create');
+    Route::post('customer/store', [CustomerController::class, 'store'])->middleware('role:admin,super-admin,employee')->name('customer.store');
+    Route::get('customer/{customer}/edit', [CustomerController::class, 'edit'])->middleware('role:admin,super-admin,employee')->name('customer.edit');
+    Route::patch('customer/{customer}/active', [CustomerController::class, 'active'])->middleware('role:admin,super-admin,employee')->name('customer.active');
+    Route::put('customer/{customer}', [CustomerController::class, 'update'])->middleware('role:admin,super-admin,employee')->name('customer.update');
     Route::get('customer/{customer}/show', [CustomerController::class, 'show'])->name('customer.show');
-    Route::get('/customers/search', [CustomerController::class, 'search'])->name('customers.search');
-    Route::get('/api/customers/{customer}/vehicles', [CustomerController::class, 'getVehicles'])->name('customers.vehicles');
-    Route::delete('customer/{customer}', [CustomerController::class, 'destroy'])->name('customer.destroy');
+    Route::get('/customers/search', [CustomerController::class, 'search'])->middleware('role:admin,super-admin,employee')->name('customers.search');
+    Route::get('/api/customers/{customer}/vehicles', [CustomerController::class, 'getVehicles'])->middleware('role:admin,super-admin,employee')->name('customers.vehicles');
+    Route::delete('customer/{customer}', [CustomerController::class, 'destroy'])->middleware('role:admin,super-admin,employee')->name('customer.destroy');
 
     //VEHICLE
     Route::get('vehicles/', [VehicleController::class, 'index'])->name('vehicles.index');
-    Route::get('vehicles/create', [VehicleController::class, 'create'])->name('vehicles.create');
-    Route::post('vehicles/store', [VehicleController::class, 'store'])->name('vehicles.store');
-    Route::get('vehicles/{vehicle}/edit', [VehicleController::class, 'edit'])->name('vehicles.edit');
-    Route::put('vehicles/{vehicle}', [VehicleController::class, 'update'])->name('vehicles.update');
+    Route::get('vehicles/create', [VehicleController::class, 'create'])->middleware('role:admin,super-admin,employee')->name('vehicles.create');
+    Route::post('vehicles/store', [VehicleController::class, 'store'])->middleware('role:admin,super-admin,employee')->name('vehicles.store');
+    Route::get('vehicles/{vehicle}/edit', [VehicleController::class, 'edit'])->middleware('role:admin,super-admin,employee')->name('vehicles.edit');
+    Route::put('vehicles/{vehicle}', [VehicleController::class, 'update'])->middleware('role:admin,super-admin,employee')->name('vehicles.update');
     Route::get('vehicles/{vehicle}/show', [VehicleController::class, 'show'])->name('vehicles.show');
-    Route::delete('vehicles/{vehicle}', [VehicleController::class, 'destroy'])->name('vehicles.destroy');
+    Route::delete('vehicles/{vehicle}', [VehicleController::class, 'destroy'])->middleware('role:admin,super-admin,employee')->name('vehicles.destroy');
     //Route::get('vehicles/{vehicle}/pdf', [VehicleController::class, 'generatePdf'])->name('vehicles.pdf');
 
 
     //SERVICE ORDER
     Route::get('service-orders/', [ServiceOrderController::class, 'index'])->name('service-orders.index');
-    Route::get('service-orders/create', [ServiceOrderController::class, 'create'])->name('service-orders.create');
-    Route::post('service-orders/store', [ServiceOrderController::class, 'store'])->name('service-orders.store');
-    Route::get('service-orders/{service_order}/edit', [ServiceOrderController::class, 'edit'])->name('service-orders.edit');
-    Route::put('service-orders/{service_order}', [ServiceOrderController::class, 'update'])->name('service-orders.update');
-    Route::patch('service-orders/{service_order}/advance-status', [ServiceOrderController::class, 'advanceStatus'])->name('service-orders.advance-status');
+    Route::get('service-orders/create', [ServiceOrderController::class, 'create'])->middleware('role:admin,super-admin,employee')->name('service-orders.create');
+    Route::post('service-orders/store', [ServiceOrderController::class, 'store'])->middleware('role:admin,super-admin,employee')->name('service-orders.store');
+    Route::get('service-orders/{service_order}/edit', [ServiceOrderController::class, 'edit'])->middleware('role:admin,super-admin,employee')->name('service-orders.edit');
+    Route::put('service-orders/{service_order}', [ServiceOrderController::class, 'update'])->middleware('role:admin,super-admin,employee')->name('service-orders.update');
+    Route::patch('service-orders/{service_order}/advance-status', [ServiceOrderController::class, 'advanceStatus'])->middleware('role:admin,super-admin,employee')->name('service-orders.advance-status');
     Route::get('service-orders/{service_order}/show', [ServiceOrderController::class, 'show'])->name('service-orders.show');
-    Route::delete('service-orders/{service_order}', [ServiceOrderController::class, 'destroy'])->name('service-orders.destroy');
-    Route::get('service-orders/{service_order}/pdf', [ServiceOrderController::class, 'generatePdf'])->name('service-orders.pdf');
+    Route::delete('service-orders/{service_order}', [ServiceOrderController::class, 'destroy'])->middleware('role:admin,super-admin,employee')->name('service-orders.destroy');
+    Route::get('service-orders/{service_order}/pdf', [ServiceOrderController::class, 'generatePdf'])->middleware('role:admin,super-admin,employee')->name('service-orders.pdf');
     Route::get('/service-orders/{service_order}/print', [ServiceOrderController::class, 'print'])
+    ->middleware('role:admin,super-admin,employee')
     ->name('service-orders.print');
 
 });
@@ -159,6 +169,10 @@ Route::middleware(['auth', 'company', 'active', 'password.changed', 'role:admin,
         Route::post('/installments/{installment}/receive', [AccountReceivableController::class, 'receive'])->name('installments.receive');
         Route::patch('/{accounts_receivable}/cancel', [AccountReceivableController::class, 'cancel'])->name('cancel');
     });
+
+Route::middleware(['auth', 'company', 'active', 'password.changed', 'role:client'])
+    ->get('/cliente/contas-abertas', [ClientAccountReceivableController::class, 'index'])
+    ->name('client.accounts-receivable.index');
 
 Route::middleware(['auth', 'company', 'active', 'password.changed', 'role:admin,super-admin'])
     ->prefix('accounts-payable')

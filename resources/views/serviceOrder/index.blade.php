@@ -29,8 +29,12 @@
         {{-- HEADER --}}
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-                <h2 class="text-2xl font-bold text-gray-800 dark:text-white tracking-tight">Ordens de Serviço</h2>
-                <p class="text-sm text-gray-500 dark:text-gray-400">Gerencie as manutenções da sua oficina</p>
+                <h2 class="text-2xl font-bold text-gray-800 dark:text-white tracking-tight">
+                    {{ auth()->user()->role === 'client' ? 'Minhas Ordens de Serviço' : 'Ordens de Serviço' }}
+                </h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400">
+                    {{ auth()->user()->role === 'client' ? 'Acompanhe o andamento dos seus serviços.' : 'Gerencie as manutenções da sua oficina' }}
+                </p>
             </div>
             <div class="flex gap-3">
                 @if(auth()->user()->role !== 'client')
@@ -61,7 +65,7 @@
                         id="search-input"
                         name="search" 
                         value="{{ request('search') }}" 
-                        placeholder="Nº OS, Nome ou ID do Cliente..." 
+                        placeholder="{{ auth()->user()->role === 'client' ? 'Nº OS ou placa do veículo...' : 'Nº OS, Nome ou ID do Cliente...' }}"
                         class="w-full bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700 rounded-xl focus:ring-orange-500 focus:border-orange-500 text-gray-700 dark:text-gray-200 transition-all">
                 </div>
 

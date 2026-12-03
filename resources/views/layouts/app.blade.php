@@ -4,6 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
     <title>MecaniCarX - Sistema</title>
     <link rel="icon" type="image/png" href="{{ asset('assets/img/favicon.png') }}">
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
@@ -41,13 +42,15 @@
             class="fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col border-r border-gray-200 bg-white text-slate-600 transition-all duration-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 lg:relative lg:inset-auto lg:translate-x-0">
             {{-- Logo --}}
             <a href="{{ url('/') }}"
-                :class="sidebarOpen ? 'px-6' : 'px-4 md:px-6'"
+                :class="sidebarOpen ? 'justify-start px-6' : 'justify-center px-4'"
                 class="h-16 flex items-center bg-gray-50 dark:bg-slate-950/50 shrink-0 border-b border-gray-200 dark:border-transparent hover:opacity-80 transition-opacity cursor-pointer">
-                <img src="{{ asset('assets/img/favicon.png') }}" class="h-8 w-8 min-w-[32px]">
                 <span x-show="sidebarOpen"
-                    class="ml-3 font-bold text-xl text-slate-900 dark:text-white whitespace-nowrap">
+                    x-cloak
+                    class="font-bold text-xl text-slate-900 dark:text-white whitespace-nowrap">
                     Mecani<span class="text-orange-600">CarX</span>
                 </span>
+                <img x-show="!sidebarOpen" x-cloak
+                    src="{{ asset('assets/img/favicon.png') }}" class="h-8 w-8 min-w-[32px]" alt="MecaniCarX">
             </a>
 
             {{-- Navegação --}}
@@ -63,6 +66,38 @@
                     <span x-show="sidebarOpen" class="ml-3 font-medium">Dashboard</span>
                 </a>
 
+                @if (auth()->user()->role === 'client')
+                    @if (auth()->user()->customer_id)
+                        <a href="{{ route('customer.show', auth()->user()->customer_id) }}"
+                            class="flex items-center rounded-lg p-3 transition hover:bg-gray-100 dark:hover:bg-slate-800 {{ request()->routeIs('customer.show') ? 'bg-gray-100 text-slate-900 dark:bg-slate-800 dark:text-white' : '' }}">
+                            <svg class="h-6 w-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                            </svg>
+                            <span x-show="sidebarOpen" class="ml-3 font-medium">Meu cadastro</span>
+                        </a>
+                    @endif
+                    <a href="{{ route('vehicles.index') }}"
+                        class="flex items-center rounded-lg p-3 transition hover:bg-gray-100 dark:hover:bg-slate-800 {{ request()->routeIs('vehicles.*') ? 'bg-gray-100 text-slate-900 dark:bg-slate-800 dark:text-white' : '' }}">
+                        <svg class="h-6 w-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 17h14l1-5-2-5H6l-2 5 1 5zm0 0v2m14-2v2M5 12h14M7 15h.01M17 15h.01"/>
+                        </svg>
+                        <span x-show="sidebarOpen" class="ml-3 font-medium">Meus veículos</span>
+                    </a>
+                    <a href="{{ route('service-orders.index') }}"
+                        class="flex items-center rounded-lg p-3 transition hover:bg-gray-100 dark:hover:bg-slate-800 {{ request()->routeIs('service-orders.*') ? 'bg-gray-100 text-slate-900 dark:bg-slate-800 dark:text-white' : '' }}">
+                        <svg class="h-6 w-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 12h6m-6 4h6"/>
+                        </svg>
+                        <span x-show="sidebarOpen" class="ml-3 font-medium">Minhas OS</span>
+                    </a>
+                    <a href="{{ route('client.accounts-receivable.index') }}"
+                        class="flex items-center rounded-lg p-3 transition hover:bg-gray-100 dark:hover:bg-slate-800 {{ request()->routeIs('client.accounts-receivable.*') ? 'bg-gray-100 text-slate-900 dark:bg-slate-800 dark:text-white' : '' }}">
+                        <svg class="h-6 w-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6h18M5 6v14h14V6M8 10h8m-8 4h5"/>
+                        </svg>
+                        <span x-show="sidebarOpen" class="ml-3 font-medium">Contas em aberto</span>
+                    </a>
+                @else
                 {{-- Categoria Expansível: Cadastros --}}
                 <div x-data="{ open: false }">
                     <button @click="open = !open; sidebarOpen = true"
@@ -179,6 +214,7 @@
                             Perfil</a>
                     </div>
                 </div>
+                @endif
 
             </nav>
 
@@ -236,6 +272,19 @@
 
             {{-- ÁREA DE SCROLL --}}
 <main class="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-gray-50 dark:bg-slate-950 transition-colors duration-300">
+                    @if(app()->environment('local') && session()->has('client_preview_original_user_id'))
+                        <div class="mb-6 flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 shadow-sm dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-100 sm:flex-row sm:items-center sm:justify-between" role="status">
+                            <p class="text-sm font-semibold">
+                                Modo de simulação: visualizando o portal como {{ auth()->user()->customer?->name ?? auth()->user()->name }}.
+                            </p>
+                            <form method="POST" action="{{ route('client-preview.stop') }}" class="m-0">
+                                @csrf
+                                <button type="submit" class="rounded-lg bg-amber-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-amber-800 dark:bg-amber-500 dark:text-gray-950 dark:hover:bg-amber-400">
+                                    Voltar para administração
+                                </button>
+                            </form>
+                        </div>
+                    @endif
                     @if (isset($header))
                     <div class="mb-8">
                         {{ $header }}

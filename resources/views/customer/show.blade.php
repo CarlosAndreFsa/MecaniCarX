@@ -2,7 +2,8 @@
     <x-slot name="header">
         <div class="px-4 md:px-8">
             <h2 class="text-2xl font-bold text-gray-800 dark:text-white tracking-tight">
-                Dados do Cliente <span class="text-orange-600">{{ $customer->name }}</span>
+                {{ auth()->user()->role === 'client' ? 'Meu cadastro' : 'Dados do Cliente' }}
+                <span class="text-orange-600">{{ $customer->name }}</span>
             </h2>
             <p class="text-sm text-gray-500 dark:text-gray-400 font-medium italic">Detalhes e informações de contato</p>
         </div>
@@ -12,45 +13,58 @@
         <div class="px-4 md:px-8 space-y-6">
             <div class="sticky top-0 z-30 -mx-4 md:-mx-8 px-4 md:px-8 py-3 bg-gray-50/95 dark:bg-slate-950/95 backdrop-blur border-b border-gray-200 dark:border-gray-700">
                 <div class="flex flex-col sm:flex-row sm:justify-end gap-3">
-                    <a href="{{ route('customer.index') }}"
+                    <a href="{{ auth()->user()->role === 'client' ? route('painel') : route('customer.index') }}"
                        class="w-full sm:w-auto px-5 py-2 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition font-semibold text-sm shadow-sm text-center">
-                        Voltar
+                        {{ auth()->user()->role === 'client' ? 'Voltar ao painel' : 'Voltar' }}
                     </a>
-                    <button type="button" @click="$dispatch('open-customer-vehicle-modal')"
-                       class="w-full sm:w-auto px-5 py-2 bg-green-600 text-white rounded-xl hover:bg-green-700 transition font-bold text-sm text-center shadow-sm">
-                        Cadastrar Veículo
-                    </button>
-                    <a href="{{ route('service-orders.create', array_filter([
-                            'customer_id' => $customer->id,
-                            'vehicle_id' => $serviceOrderVehicleId,
-                        ])) }}" target="_blank" rel="noopener"
-                       class="w-full sm:w-auto inline-flex items-center justify-center rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 dark:border-blue-800 dark:bg-gray-800 dark:text-blue-300 dark:hover:bg-gray-700">
-                        Nova OS
-                    </a>
-                    <form method="POST" action="{{ route('customer.active', $customer) }}" class="m-0 w-full sm:w-auto">
-                        @csrf
-                        @method('PATCH')
-                        <button type="submit"
-                                class="w-full sm:w-auto px-5 py-2 rounded-xl transition font-bold text-sm shadow-sm border {{ $customer->active ? 'bg-red-50 text-red-600 hover:bg-red-100 border-red-200 dark:bg-red-900/20 dark:border-red-900/50 dark:hover:bg-red-900/40' : 'bg-green-50 text-green-600 hover:bg-green-100 border-green-200 dark:bg-green-900/20 dark:border-green-900/50 dark:hover:bg-green-900/40' }}">
-                            {{ $customer->active ? 'Desativar' : 'Ativar' }}
+                    @if($clientPreviewAvailable)
+                        <form method="POST" action="{{ route('client-preview.start', $customer) }}" class="m-0 w-full sm:w-auto">
+                            @csrf
+                            <button type="submit"
+                                    class="w-full sm:w-auto rounded-xl bg-orange-600 px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-orange-700">
+                                Simular portal do cliente
+                            </button>
+                        </form>
+                    @endif
+                    @if (auth()->user()->role !== 'client')
+                        <button type="button" @click="$dispatch('open-customer-vehicle-modal')"
+                           class="w-full sm:w-auto px-5 py-2 bg-green-600 text-white rounded-xl hover:bg-green-700 transition font-bold text-sm text-center shadow-sm">
+                            Cadastrar Veículo
                         </button>
-                    </form>
-                    <a href="{{ route('customer.edit', $customer) }}"
-                       class="w-full sm:w-auto px-5 py-2 bg-orange-600 text-white rounded-xl hover:bg-orange-700 shadow-lg shadow-orange-600/20 transition font-bold text-sm text-center">
-                        Editar Cliente
-                    </a>
+                        <a href="{{ route('service-orders.create', array_filter([
+                                'customer_id' => $customer->id,
+                                'vehicle_id' => $serviceOrderVehicleId,
+                            ])) }}" target="_blank" rel="noopener"
+                           class="w-full sm:w-auto inline-flex items-center justify-center rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 dark:border-blue-800 dark:bg-gray-800 dark:text-blue-300 dark:hover:bg-gray-700">
+                            Nova OS
+                        </a>
+                        <form method="POST" action="{{ route('customer.active', $customer) }}" class="m-0 w-full sm:w-auto">
+                            @csrf
+                            @method('PATCH')
+                            <button type="submit"
+                                    class="w-full sm:w-auto px-5 py-2 rounded-xl transition font-bold text-sm shadow-sm border {{ $customer->active ? 'bg-red-50 text-red-600 hover:bg-red-100 border-red-200 dark:bg-red-900/20 dark:border-red-900/50 dark:hover:bg-red-900/40' : 'bg-green-50 text-green-600 hover:bg-green-100 border-green-200 dark:bg-green-900/20 dark:border-green-900/50 dark:hover:bg-green-900/40' }}">
+                                {{ $customer->active ? 'Desativar' : 'Ativar' }}
+                            </button>
+                        </form>
+                        <a href="{{ route('customer.edit', $customer) }}"
+                           class="w-full sm:w-auto px-5 py-2 bg-orange-600 text-white rounded-xl hover:bg-orange-700 shadow-lg shadow-orange-600/20 transition font-bold text-sm text-center">
+                            Editar Cliente
+                        </a>
+                    @endif
                 </div>
             </div>
 
             @include('customer.partials.flash-message')
-            @if(session('temporary_password'))
+            @if(auth()->user()->role !== 'client' && session('temporary_password'))
                 <div class="rounded-xl border-l-4 border-blue-500 bg-blue-50 p-4 text-blue-800 dark:border-blue-400 dark:bg-blue-900/30 dark:text-blue-300" role="status">
                     <p class="font-bold">Acesso temporário criado</p>
                     <p class="mt-1 text-sm">E-mail: <strong>{{ session('temporary_email') }}</strong></p>
                     <p class="text-sm">Senha temporária: <strong>{{ session('temporary_password') }}</strong></p>
                 </div>
             @endif
-            @include('customer.partials.vehicle-modal')
+            @if(auth()->user()->role !== 'client')
+                @include('customer.partials.vehicle-modal')
+            @endif
 
             <section class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-sm p-6 overflow-hidden relative">
                 <div class="absolute top-0 left-0 w-1 h-full {{ $customer->active ? 'bg-green-500 dark:bg-green-400' : 'bg-red-500 dark:bg-red-400' }}"></div>
@@ -183,10 +197,12 @@
                     @empty
                         <div class="rounded-xl border border-dashed border-gray-300 dark:border-gray-600 px-4 py-10 text-center">
                             <p class="font-semibold text-gray-700 dark:text-gray-200">Nenhum veículo cadastrado para este cliente.</p>
-                            <button type="button" @click="$dispatch('open-customer-vehicle-modal')"
-                               class="mt-4 inline-flex rounded-xl bg-orange-600 px-5 py-2 text-sm font-bold text-white transition hover:bg-orange-700">
-                                Cadastrar primeiro veículo
-                            </button>
+                            @if(auth()->user()->role !== 'client')
+                                <button type="button" @click="$dispatch('open-customer-vehicle-modal')"
+                                   class="mt-4 inline-flex rounded-xl bg-orange-600 px-5 py-2 text-sm font-bold text-white transition hover:bg-orange-700">
+                                    Cadastrar primeiro veículo
+                                </button>
+                            @endif
                         </div>
                     @endforelse
                     @if($vehicles->hasPages())
@@ -226,8 +242,10 @@
                                     @if($serviceOrder->entry_time)
                                         às {{ substr($serviceOrder->entry_time, 0, 5) }}
                                     @endif
-                                    <span class="mx-1">·</span>
-                                    Total: R$ {{ number_format((float) $serviceOrder->total, 2, ',', '.') }}
+                                    @if(auth()->user()->role !== 'client')
+                                        <span class="mx-1">·</span>
+                                        Total: R$ {{ number_format((float) $serviceOrder->total, 2, ',', '.') }}
+                                    @endif
                                 </p>
                             </div>
                             <a href="{{ route('service-orders.show', $serviceOrder) }}" target="_blank" rel="noopener"

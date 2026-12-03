@@ -59,18 +59,29 @@ class CustomerController extends Controller
 
     public function show(Request $request, Customer $customer)
     {
-        if ($request->user()->role === 'client') {
-            abort(403, 'Usuário cliente não pode acessar cadastros de clientes.');
-        }
-
         abort_unless(
             (int) $customer->company_id === (int) $request->user()->company_id,
             404
         );
 
+        if ($request->user()->role === 'client') {
+            abort_unless(
+                (int) $customer->id === (int) $request->user()->customer_id,
+                404
+            );
+        }
+
         $customer->load('address');
         $companyId = $request->user()->company_id;
         $brands = Brand::orderBy('name')->get();
+        $clientPreviewAvailable = app()->environment('local')
+            && $request->user()->role === 'admin'
+            && User::query()
+                ->where('company_id', $companyId)
+                ->where('customer_id', $customer->id)
+                ->where('role', 'client')
+                ->where('active', true)
+                ->exists();
         $vehicles = $customer->vehicles()
             ->where('company_id', $companyId)
             ->with('brand')
@@ -86,7 +97,15 @@ class CustomerController extends Controller
         $activeTab = $request->query('tab') === 'service-orders' ? 'service-orders' : 'vehicles';
         $serviceOrderVehicleId = $this->singleVehicleIdForCustomer($customer, $companyId);
 
-        return view('customer.show', compact('customer', 'brands', 'vehicles', 'serviceOrders', 'activeTab', 'serviceOrderVehicleId'));
+        return view('customer.show', compact(
+            'customer',
+            'brands',
+            'vehicles',
+            'serviceOrders',
+            'activeTab',
+            'serviceOrderVehicleId',
+            'clientPreviewAvailable',
+        ));
     }
 
     public function create()
