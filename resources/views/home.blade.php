@@ -1,13 +1,44 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
+<html lang="pt-BR" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>MecaniCarX | Gestão Automotiva Inteligente</title>
+    <title>MecaniCarX | Sistema de gestão para oficinas mecânicas</title>
+    <meta name="description" content="Sistema de gestão para oficina mecânica: organize ordens de serviço, clientes, veículos e contas a pagar e receber em uma única plataforma.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://mecanicarx.wasmer.app/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:site_name" content="MecaniCarX">
+    <meta property="og:title" content="MecaniCarX | Sistema de gestão para oficinas mecânicas">
+    <meta property="og:description" content="Organize ordens de serviço, clientes, veículos e contas da sua oficina em uma única plataforma.">
+    <meta property="og:url" content="https://mecanicarx.wasmer.app/">
+    <meta property="og:image" content="https://mecanicarx.wasmer.app/assets/img/og-mecanicarx.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="MecaniCarX, sistema de gestão para oficinas mecânicas">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="MecaniCarX | Sistema de gestão para oficinas mecânicas">
+    <meta name="twitter:description" content="Organize ordens de serviço, clientes, veículos e contas da sua oficina em uma única plataforma.">
+    <meta name="twitter:image" content="https://mecanicarx.wasmer.app/assets/img/og-mecanicarx.jpg">
 
     <link rel="icon" type="image/png" href="{{ asset('assets/img/favicon.png') }}">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,800&display=swap" rel="stylesheet" />
+
+    @php
+        $structuredData = [
+            '@context' => 'https://schema.org',
+            '@type' => 'SoftwareApplication',
+            'name' => 'MecaniCarX',
+            'url' => 'https://mecanicarx.wasmer.app/',
+            'applicationCategory' => 'BusinessApplication',
+            'operatingSystem' => 'Web',
+            'inLanguage' => 'pt-BR',
+            'description' => 'Sistema de gestão para oficina mecânica com ordens de serviço, clientes, veículos e controle financeiro.',
+        ];
+    @endphp
+    <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -37,14 +68,13 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-20 items-center">
                 <div class="flex items-center gap-3">
-                    <img src="{{ asset('assets/img/logo-mecanicarx.png') }}" class="h-10 w-auto" alt="MecaniCarX">
-                    <span class="text-2xl font-black tracking-tighter ">Mecani<span class="text-orange-600">CarX</span></span>
+                    <span class="text-4xl font-black tracking-tighter md:text-5xl">Mecani<span class="text-orange-600">CarX</span></span>
                 </div>
                 
                 <div class="hidden md:flex space-x-8 text-[10px] font-black uppercase tracking-[0.2em]">
                     <a href="#features" class="text-gray-700 transition hover:text-orange-700 dark:text-gray-200 dark:hover:text-orange-400">Recursos</a>
+                    <a href="#finance" class="text-gray-700 transition hover:text-orange-700 dark:text-gray-200 dark:hover:text-orange-400">Financeiro</a>
                     <a href="#pricing" class="text-gray-700 transition hover:text-orange-700 dark:text-gray-200 dark:hover:text-orange-400">Preços</a>
-                    <a href="#roadmap" class="text-gray-700 transition hover:text-orange-700 dark:text-gray-200 dark:hover:text-orange-400">Roadmap</a>
                     <a href="#contact" class="text-gray-700 transition hover:text-orange-700 dark:text-gray-200 dark:hover:text-orange-400">Contato</a>
                 </div>
 
@@ -69,11 +99,11 @@
             <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 text-[10px] font-mono font-black uppercase tracking-widest mb-8 border border-orange-200 dark:border-orange-800/50">
                 <span class="w-2 h-2 rounded-full bg-orange-600 animate-pulse"></span> Sistema SaaS Multi-Tenant v1.0
             </div>
-            <h1 class="text-6xl md:text-8xl font-black tracking-tighter mb-6 leading-none text-gray-900 dark:text-white relative z-10">
-                Gestão Automotiva de <br> <span class="text-orange-600 italic">ALTA PERFORMANCE.</span>
+            <h1 class="text-5xl md:text-7xl font-black tracking-tighter mb-6 leading-none text-gray-900 dark:text-white relative z-10">
+                Sistema de gestão para <br> <span class="text-orange-600 italic">oficinas mecânicas.</span>
             </h1>
             <p class="text-lg md:text-xl text-gray-500 dark:text-gray-400 max-w-3xl mx-auto mb-10 font-medium leading-relaxed relative z-10">
-                Desenvolvido para mecânicos que exigem organização e para oficinas que buscam lucratividade. Tudo o que você precisa em uma plataforma Full Stack.
+                Organize ordens de serviço, clientes, veículos e contas a pagar e receber em uma única plataforma.
             </p>
             <div class="flex flex-col sm:flex-row justify-center gap-4 relative z-10">
                 <a href="#contact" class="bg-gray-900 dark:bg-white text-white dark:text-gray-900 px-8 py-4 rounded-xl font-black uppercase tracking-widest text-xs shadow-xl hover:scale-105 transition-all">Solicitar Acesso</a>
@@ -88,6 +118,7 @@
     {{-- SEÇÃO RECURSOS (O que o sistema já faz) --}}
     <section id="features" class="py-24 bg-gray-50 dark:bg-gray-800/30">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="sr-only">Recursos do MecaniCarX para oficinas</h2>
             <div class="grid md:grid-cols-3 gap-8">
                 <div class="p-8 bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 hover:border-orange-500 transition-colors group shadow-sm hover:shadow-xl">
                     <div class="text-orange-600 mb-4 font-mono font-black text-xl group-hover:scale-110 transition-transform origin-left">01_</div>
@@ -97,12 +128,12 @@
                 <div class="p-8 bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 hover:border-orange-500 transition-colors group shadow-sm hover:shadow-xl">
                     <div class="text-orange-600 mb-4 font-mono font-black text-xl group-hover:scale-110 transition-transform origin-left">02_</div>
                     <h3 class="font-black uppercase mb-2">CRM de Veículos</h3>
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Histórico completo por placa, controle de proprietários e avisos de manutenção via WhatsApp.</p>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Cadastro de veículos vinculado aos clientes e consulta do histórico de ordens de serviço.</p>
                 </div>
                 <div class="p-8 bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 hover:border-orange-500 transition-colors group shadow-sm hover:shadow-xl">
                     <div class="text-orange-600 mb-4 font-mono font-black text-xl group-hover:scale-110 transition-transform origin-left">03_</div>
                     <h3 class="font-black uppercase mb-2">Multi-Tenant</h3>
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Segurança total. Isolamento de dados por empresa, permitindo centenas de oficinas no mesmo sistema.</p>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Acesso organizado por empresa para manter os dados de cada oficina separados.</p>
                 </div>
             </div>
         </div>
@@ -113,12 +144,11 @@
         <div class="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-orange-500 via-transparent to-transparent"></div>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             <div class="text-center mb-16">
-                <h2 class="text-[10px] font-mono text-orange-500 tracking-[0.3em] mb-4">// STACK DE ENGENHARIA</h2>
-                <h3 class="text-3xl md:text-5xl font-black uppercase tracking-tighter">Por baixo do capô</h3>
+                <h2 class="text-3xl md:text-5xl font-black uppercase tracking-tighter">Tecnologia por trás da gestão da sua oficina</h2>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                 <div class="p-6 border border-gray-800 rounded-2xl bg-gray-800/40 hover:bg-gray-800 hover:border-red-500/50 transition-colors">
-                    <div class="text-red-500 mb-3 font-black text-xl">Laravel 11</div>
+                    <div class="text-red-500 mb-3 font-black text-xl">Laravel 12</div>
                     <p class="text-xs text-gray-400 font-mono leading-relaxed">Backend seguro, estruturado e escalável. Rotas otimizadas e lógica MVC limpa.</p>
                 </div>
                 <div class="p-6 border border-gray-800 rounded-2xl bg-gray-800/40 hover:bg-gray-800 hover:border-cyan-400/50 transition-colors">
@@ -126,8 +156,8 @@
                     <p class="text-xs text-gray-400 font-mono leading-relaxed">Design System avançado, garantindo uma interface fluida, responsiva e com Dark Mode nativo.</p>
                 </div>
                 <div class="p-6 border border-gray-800 rounded-2xl bg-gray-800/40 hover:bg-gray-800 hover:border-blue-500/50 transition-colors">
-                    <div class="text-blue-500 mb-3 font-black text-xl">MySQL</div>
-                    <p class="text-xs text-gray-400 font-mono leading-relaxed">Modelagem de dados relacional e performática, preparada para ecossistemas Multi-Tenant.</p>
+                    <div class="text-blue-500 mb-3 font-black text-xl">Banco de dados</div>
+                    <p class="text-xs text-gray-400 font-mono leading-relaxed">Dados organizados em uma estrutura relacional para apoiar a gestão da oficina.</p>
                 </div>
                 <div class="p-6 border border-gray-800 rounded-2xl bg-gray-800/40 hover:bg-gray-800 hover:border-yellow-400/50 transition-colors">
                     <div class="text-yellow-400 mb-3 font-black text-xl">JavaScript ES6</div>
@@ -137,27 +167,23 @@
         </div>
     </section>
 
-    {{-- SEÇÃO ROADMAP FINANCEIRO (O que está sendo feito AGORA) --}}
-    <section id="roadmap" class="py-24 border-y border-gray-200 dark:border-gray-800">
+    <section id="finance" class="py-24 border-y border-gray-200 dark:border-gray-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <h2 class="text-3xl font-black uppercase tracking-tighter mb-12 flex items-center gap-4">
-                Desenvolvimento: <span class="text-orange-600">Módulo Financeiro</span> <span class="h-px grow bg-gray-200 dark:bg-gray-800"></span>
+                Financeiro para a oficina <span class="h-px grow bg-gray-200 dark:bg-gray-800"></span>
             </h2>
             <div class="grid md:grid-cols-3 gap-6">
                 <div class="p-6 bg-white dark:bg-gray-800 rounded-2xl border dark:border-gray-700">
-                    <h4 class="font-black uppercase text-xs text-orange-600 mb-3">Em Andamento (70%)</h4>
-                    <p class="font-bold text-sm mb-2">Contas a Pagar e Receber</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Gestão de despesas da oficina e faturamento das OS.</p>
+                    <h3 class="font-black uppercase text-xs text-orange-600 mb-3">Contas a pagar</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Acompanhe despesas, vencimentos, parcelas e pagamentos da oficina.</p>
                 </div>
                 <div class="p-6 bg-white dark:bg-gray-800 rounded-2xl border dark:border-gray-700">
-                    <h4 class="font-black uppercase text-xs text-blue-600 mb-3">Planejado (40%)</h4>
-                    <p class="font-bold text-sm mb-2">Baixas e Conciliação</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Confirmação de pagamentos e batimento com extrato bancário.</p>
+                    <h3 class="font-black uppercase text-xs text-blue-600 mb-3">Contas a receber</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Monitore valores em aberto e registre recebimentos por parcela.</p>
                 </div>
                 <div class="p-6 bg-white dark:bg-gray-800 rounded-2xl border dark:border-gray-700">
-                    <h4 class="font-black uppercase text-xs text-gray-400 mb-3">Próximo</h4>
-                    <p class="font-bold text-sm mb-2">Fluxo de Caixa Mensal</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Dashboard de lucratividade e saúde financeira.</p>
+                    <h3 class="font-black uppercase text-xs text-gray-400 mb-3">Ordens de serviço</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Mantenha os serviços e o histórico dos veículos organizados.</p>
                 </div>
             </div>
         </div>
@@ -209,37 +235,41 @@
     {{-- CONTATO --}}
     <section id="contact" class="border-t border-gray-200 py-20 dark:border-gray-800">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="grid gap-10 rounded-[2rem] border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 md:grid-cols-2 md:p-10">
-                <div class="flex flex-col justify-center">
+            <div class="mx-auto max-w-3xl text-center">
+                <div class="flex flex-col items-center">
                     <p class="mb-3 text-xs font-black uppercase tracking-[0.25em] text-orange-600">Fale com a gente</p>
                     <h2 class="mb-4 text-3xl font-black uppercase italic tracking-tight text-gray-900 dark:text-white sm:text-4xl">
                         Entre em contato com a <span class="text-orange-600">MecaniCarX</span>
                     </h2>
-                    <p class="mb-8 text-gray-500 dark:text-gray-400">
+                    <p class="mb-8 max-w-2xl text-gray-500 dark:text-gray-400">
                         Envie sua dúvida ou solicitação pelo formulário. Nossa equipe responderá pelo e-mail informado.
                     </p>
-                    <div class="flex flex-col gap-3 sm:flex-row">
+                    <div class="flex flex-col gap-3 sm:flex-row sm:justify-center">
                         <a href="https://wa.me/5575999198876" target="_blank" rel="noopener noreferrer"
                            class="flex h-12 items-center justify-center rounded-xl bg-green-600 px-6 text-sm font-bold text-white transition hover:bg-green-700">
                             WhatsApp Suporte
                         </a>
-                        <a href="mailto:programadorfsaba@gmail.com"
-                           class="flex h-12 items-center justify-center rounded-xl border border-gray-300 px-6 text-sm font-bold text-gray-800 transition hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">
-                            programadorfsaba@gmail.com
-                        </a>
+                        <button id="contact-toggle" type="button" aria-controls="contact-panel"
+                                aria-expanded="{{ $errors->any() ? 'true' : 'false' }}"
+                                class="flex h-12 items-center justify-center rounded-xl border border-gray-300 px-6 text-sm font-bold text-gray-800 transition hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">
+                            Contato
+                        </button>
                     </div>
                 </div>
 
-                <div>
+                <div id="contact-panel" class="mx-auto mt-10 max-w-2xl {{ $errors->any() || session('success') ? '' : 'hidden' }}">
                     @if (session('success'))
-                        <div role="status" class="rounded-2xl border border-green-200 bg-green-50 p-8 text-center dark:border-green-800 dark:bg-green-900/30">
+                        <div id="contact-success" role="status" class="rounded-2xl border border-green-200 bg-green-50 p-8 text-center dark:border-green-800 dark:bg-green-900/30">
                             <svg class="mx-auto mb-4 h-12 w-12 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                             </svg>
                             <h3 class="text-xl font-bold text-green-800 dark:text-green-200">Mensagem enviada!</h3>
                             <p class="mt-2 text-sm text-green-700 dark:text-green-300">{{ session('success') }}</p>
                         </div>
-                    @else
+                    @endif
+
+                    <form id="contact-form" method="POST" action="{{ route('contact.send') }}"
+                          class="space-y-4 rounded-[2rem] border border-gray-200 bg-white p-6 text-left shadow-sm dark:border-gray-700 dark:bg-gray-800 md:p-8 {{ session('success') ? 'hidden' : '' }}">
                         @if ($errors->any())
                             <div role="alert" class="mb-5 rounded-xl border-l-4 border-red-500 bg-red-100 p-4 text-sm text-red-800 dark:bg-red-900/30 dark:text-red-200">
                                 <p class="mb-1 font-bold">Confira os campos do formulário:</p>
@@ -248,8 +278,6 @@
                                 @endforeach
                             </div>
                         @endif
-
-                        <form method="POST" action="{{ route('contact.send') }}" class="space-y-4">
                         @csrf
                         <div class="grid gap-4 sm:grid-cols-2">
                             <div>
@@ -285,8 +313,7 @@
                             Enviar mensagem
                         </button>
                         <p class="text-center text-xs text-gray-500 dark:text-gray-400">Seus dados serão usados somente para responder a esta mensagem.</p>
-                        </form>
-                    @endif
+                    </form>
                 </div>
             </div>
         </div>
@@ -295,7 +322,7 @@
     {{-- Rodapé --}}
     <footer class="py-20 bg-white dark:bg-gray-950 border-t border-gray-200 dark:border-gray-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <img src="{{ asset('assets/img/logo-mecanicarx.png') }}" class="h-12 mx-auto mb-8" alt="MecaniCarX">
+            <p class="mb-8 text-4xl font-black tracking-tighter text-gray-800 dark:text-gray-100">Mecani<span class="text-orange-600">CarX</span></p>
             <p class="text-sm font-black uppercase text-gray-500 dark:text-gray-400 tracking-[0.3em]">
                 Desenvolvido por <span class="text-orange-600">Carlos André</span> | Full Stack Developer
             </p>
@@ -338,6 +365,46 @@
         backToTopBtn.addEventListener('click', () => {
             window.scrollTo({ top: 0, behavior: 'smooth' });
         });
+
+        const contactToggle = document.getElementById('contact-toggle');
+        const contactPanel = document.getElementById('contact-panel');
+        const contactForm = document.getElementById('contact-form');
+        const contactSuccess = document.getElementById('contact-success');
+        let contactSuccessTimer;
+
+        contactToggle.addEventListener('click', () => {
+            if (contactSuccessTimer) {
+                window.clearTimeout(contactSuccessTimer);
+                contactSuccessTimer = null;
+            }
+
+            if (contactSuccess && !contactSuccess.classList.contains('hidden')) {
+                contactSuccess.classList.add('hidden');
+                contactForm.classList.remove('hidden');
+                contactPanel.classList.remove('hidden');
+            } else {
+                contactPanel.classList.toggle('hidden');
+            }
+
+            const isOpen = !contactPanel.classList.contains('hidden');
+            contactToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+
+            if (isOpen) {
+                if (contactSuccess) {
+                    contactSuccess.classList.add('hidden');
+                }
+                contactForm.classList.remove('hidden');
+                contactForm.querySelector('[name="name"]').focus();
+            }
+        });
+
+        if (contactSuccess) {
+            contactSuccessTimer = window.setTimeout(() => {
+                contactSuccess.classList.add('hidden');
+                contactPanel.classList.add('hidden');
+                contactToggle.setAttribute('aria-expanded', 'false');
+            }, 5000);
+        }
     </script>
 </body>
 </html>

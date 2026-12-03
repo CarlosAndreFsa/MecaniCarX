@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Company;
+use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -50,13 +51,26 @@ class DashboardAccessTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_client_cannot_access_dashboard()
+    public function test_client_can_access_its_own_dashboard()
     {
-        $user = $this->createUser(['role' => 'client']);
+        $company = Company::factory()->create();
+        $customer = Customer::factory()->for($company)->create(['name' => 'Cliente do Painel']);
+        $user = $this->createUser([
+            'role' => 'client',
+            'company_id' => $company->id,
+            'customer_id' => $customer->id,
+        ]);
 
         $response = $this->actingAs($user)->get('/dashboard');
 
-        $response->assertStatus(403);
+        $response->assertOk()->assertSee('Olá, Cliente do Painel');
+    }
+
+    public function test_client_without_linked_customer_cannot_access_dashboard()
+    {
+        $user = $this->createUser(['role' => 'client']);
+
+        $this->actingAs($user)->get('/dashboard')->assertForbidden();
     }
 
     public function test_inactive_user_cannot_access_dashboard()

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Models\ReceivableInstallment;
 use App\Models\ServiceOrder;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -19,6 +20,63 @@ class DashboardController extends Controller
         $companyId = $user->company_id;
 
         abort_unless($companyId, 403);
+
+        if ($user->role === 'client') {
+            $customer = Customer::query()
+                ->where('company_id', $companyId)
+                ->find($user->customer_id);
+
+            abort_unless($customer, 403, 'Usuário cliente não está vinculado a um cadastro válido.');
+
+            $vehiclesQuery = Vehicle::query()
+                ->where('company_id', $companyId)
+                ->where('customer_id', $customer->id);
+            $vehiclesCount = (clone $vehiclesQuery)->count();
+            $vehicles = $vehiclesQuery
+                ->with('brand')
+                ->latest()
+                ->limit(4)
+                ->get();
+
+            $recentOrders = ServiceOrder::query()
+                ->with('vehicle.brand')
+                ->where('company_id', $companyId)
+                ->where('customer_id', $customer->id)
+                ->latest()
+                ->limit(5)
+                ->get();
+
+            $openInstallments = ReceivableInstallment::query()
+                ->where('status', 'pending')
+                ->whereHas('accountReceivable', fn ($query) => $query
+                    ->where('company_id', $companyId)
+                    ->where('customer_id', $customer->id)
+                    ->whereIn('status', ['pending', 'partially_paid']))
+                ->get(['amount', 'interest', 'fine', 'discount', 'received_amount']);
+
+            $openBalanceCents = $openInstallments->sum(fn (ReceivableInstallment $installment) => max(
+                0,
+                (int) round((float) $installment->amount * 100)
+                    + (int) round((float) $installment->interest * 100)
+                    + (int) round((float) $installment->fine * 100)
+                    - (int) round((float) $installment->discount * 100)
+                    - (int) round((float) $installment->received_amount * 100),
+            ));
+
+            return view('dashboards.client', [
+                'customer' => $customer,
+                'vehicles' => $vehicles,
+                'vehiclesCount' => $vehiclesCount,
+                'recentOrders' => $recentOrders,
+                'openOrdersCount' => ServiceOrder::query()
+                    ->where('company_id', $companyId)
+                    ->where('customer_id', $customer->id)
+                    ->whereIn('status', ['open', 'in_progress'])
+                    ->count(),
+                'openInstallmentsCount' => $openInstallments->count(),
+                'openBalance' => $openBalanceCents / 100,
+            ]);
+        }
 
         $data = [
             'usersCount' => User::where('company_id', $companyId)->count(),

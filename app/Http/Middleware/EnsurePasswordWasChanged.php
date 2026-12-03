@@ -12,6 +12,11 @@ class EnsurePasswordWasChanged
     {
         $user = $request->user();
 
+        if (app()->environment('local')
+            && $request->session()->has('client_preview_original_user_id')) {
+            return $next($request);
+        }
+
         if ($user && $user->password_must_be_changed
             && ! $request->routeIs('password.change', 'password.change.update', 'logout')) {
             return redirect()->route('password.change');

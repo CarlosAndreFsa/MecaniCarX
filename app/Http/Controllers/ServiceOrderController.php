@@ -25,12 +25,15 @@ class ServiceOrderController extends Controller
         $query = ServiceOrder::query()->with(['customer', 'vehicle', 'mechanic'])->where('company_id', $request->user()->company_id);
 
         if ($request->user()->role === 'client') {
+            $customer = Customer::query()
+                ->where('company_id', $request->user()->company_id)
+                ->find($request->user()->customer_id);
             abort_if(
-                ! $request->user()->customer_id,
+                ! $customer,
                 403,
-                'Usuário cliente não está vinculado a um cliente.'
+                'Usuário cliente não está vinculado a um cadastro válido.'
             );
-            $query->where('customer_id', $request->user()->customer_id);
+            $query->where('customer_id', $customer->id);
         }
 
         // Filtro de busca (Número ou Nome do Cliente)
@@ -183,9 +186,16 @@ class ServiceOrderController extends Controller
             abort(403, 'Acesso não autorizado.');
         }
 
-        if (auth()->user()->role === 'client'
-            && $service_order->customer_id !== auth()->user()->customer_id) {
-            abort(403, 'Acesso não autorizado.');
+        if (auth()->user()->role === 'client') {
+            $customer = Customer::query()
+                ->where('company_id', auth()->user()->company_id)
+                ->find(auth()->user()->customer_id);
+
+            abort_unless(
+                $customer && (int) $service_order->customer_id === (int) $customer->id,
+                404,
+                'Acesso não autorizado.'
+            );
         }
 
         $service_order->load([
@@ -460,6 +470,8 @@ class ServiceOrderController extends Controller
     }
     public function generatePdf(ServiceOrder $service_order)
 {
+        abort_if(auth()->user()->role === 'client', 403, 'O acesso ao PDF da OS não está disponível para clientes.');
+
     if ($service_order->company_id !== auth()->user()->company_id) {
         abort(403);
     }
@@ -491,6 +503,8 @@ class ServiceOrderController extends Controller
 
 public function print(ServiceOrder $service_order)
 {
+    abort_if(auth()->user()->role === 'client', 403, 'A impressão da OS não está disponível para clientes.');
+
     if ($service_order->company_id !== auth()->user()->company_id) abort(403);
 
     if (auth()->user()->role === 'client'

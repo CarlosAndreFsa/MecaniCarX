@@ -42,6 +42,7 @@
                         Voltar
                     </a>
 
+                    @if(auth()->user()->role !== 'client')
                     {{-- Editar --}}
                     <a href="{{ route('service-orders.edit', $service_order->id) }}" 
                        class="h-10 px-4 flex items-center justify-center bg-yellow-500 text-white text-xs font-black rounded-xl hover:bg-yellow-600 transition shadow-md shadow-yellow-500/20 uppercase tracking-wider">
@@ -72,6 +73,7 @@
                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.246 2.248 3.484 5.232 3.484 8.412-.003 6.557-5.338 11.892-11.893 11.892-1.997-.001-3.951-.5-5.688-1.448l-6.309 1.656zm6.29-4.131c1.53.914 3.041 1.362 4.586 1.363h.005c5.42 0 9.834-4.414 9.836-9.835 0-2.628-1.022-5.1-2.878-6.957-1.856-1.857-4.329-2.879-6.957-2.879-5.42 0-9.835 4.415-9.837 9.836-.001 1.77.475 3.42 1.378 4.786l-.887 3.243 3.325-.872zm11.367-5.068c-.266-.134-1.571-.775-1.815-.864-.243-.088-.421-.133-.598.134-.177.266-.685.864-.841 1.04-.155.178-.311.2-.577.067-.266-.134-1.121-.414-2.136-1.319-.79-.705-1.323-1.575-1.478-1.841-.155-.266-.017-.41.117-.544.12-.12.266-.311.4-.466.133-.155.177-.266.266-.443.089-.178.044-.333-.022-.466-.067-.133-.598-1.44-.82-1.972-.216-.52-.439-.448-.598-.456-.155-.008-.332-.01-.51-.01-.177 0-.465.067-.708.333-.243.266-.93.908-.93 2.215 0 1.307.952 2.57 1.085 2.747.133.177 1.874 2.861 4.54 4.01.635.273 1.13.436 1.516.559.638.203 1.218.174 1.677.106.512-.077 1.571-.642 1.793-1.263.221-.621.221-1.153.155-1.263-.066-.11-.243-.177-.51-.311z"/></svg>
                         WhatsApp
                     </a>
+                    @endif
                 </div>
             </div>
 
@@ -276,24 +278,26 @@
                     </div>
                 </div> 
 
-                {{-- CARD 3: FINANCEIRO --}} 
-                <div class="bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-2xl shadow-sm p-6 border-l-4 border-l-orange-600">
-                    <h3 class="text-lg font-black text-gray-700 dark:text-gray-200 mb-6 uppercase tracking-tighter">Resumo Financeiro</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border dark:border-gray-700">
-                            <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Mão de Obra</p>
-                            <p class="text-xl font-bold text-gray-800 dark:text-gray-200 font-mono"> R$ {{ number_format($service_order->labor_cost, 2, ',', '.') }} </p>
-                        </div>
-                        <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border dark:border-gray-700">
-                            <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Total Peças</p>
-                            <p class="text-xl font-bold text-gray-800 dark:text-gray-200 font-mono"> R$ {{ number_format($service_order->parts_cost, 2, ',', '.') }} </p>
-                        </div>
-                        <div class="p-4 bg-orange-600 rounded-xl shadow-lg shadow-orange-600/30">
-                            <p class="text-[10px] font-black text-orange-100 uppercase tracking-widest mb-1">Total Geral da OS</p>
-                            <p class="text-3xl font-black text-white font-mono leading-none"> R$ {{ number_format($service_order->total, 2, ',', '.') }} </p>
+                @if(auth()->user()->role !== 'client')
+                    {{-- CARD 3: FINANCEIRO --}}
+                    <div class="bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-2xl shadow-sm p-6 border-l-4 border-l-orange-600">
+                        <h3 class="text-lg font-black text-gray-700 dark:text-gray-200 mb-6 uppercase tracking-tighter">Resumo Financeiro</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border dark:border-gray-700">
+                                <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Mão de Obra</p>
+                                <p class="text-xl font-bold text-gray-800 dark:text-gray-200 font-mono"> R$ {{ number_format($service_order->labor_cost, 2, ',', '.') }} </p>
+                            </div>
+                            <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border dark:border-gray-700">
+                                <p class="text-[10px] font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">Total Peças</p>
+                                <p class="text-xl font-bold text-gray-800 dark:text-gray-200 font-mono"> R$ {{ number_format($service_order->parts_cost, 2, ',', '.') }} </p>
+                            </div>
+                            <div class="p-4 bg-orange-600 rounded-xl shadow-lg shadow-orange-600/30">
+                                <p class="text-[10px] font-black text-orange-100 uppercase tracking-widest mb-1">Total Geral da OS</p>
+                                <p class="text-3xl font-black text-white font-mono leading-none"> R$ {{ number_format($service_order->total, 2, ',', '.') }} </p>
+                            </div>
                         </div>
                     </div>
-                </div>
+                @endif
             </div>
 
             {{-- Rodapé de Assinatura (Apenas Papel) --}}

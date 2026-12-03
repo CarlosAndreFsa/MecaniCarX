@@ -21,12 +21,15 @@ class VehicleController extends Controller
         $query = Vehicle::with(['customer', 'brand'])->where('company_id', $companyId);
 
         if (auth()->user()->role === 'client') {
+            $customer = Customer::query()
+                ->where('company_id', $companyId)
+                ->find(auth()->user()->customer_id);
             abort_if(
-                ! auth()->user()->customer_id,
+                ! $customer,
                 403,
-                'Usuário cliente não está vinculado a um cliente.'
+                'Usuário cliente não está vinculado a um cadastro válido.'
             );
-            $query->where('customer_id', auth()->user()->customer_id);
+            $query->where('customer_id', $customer->id);
         }
 
         if ($request->filled('search')) {
@@ -149,9 +152,16 @@ class VehicleController extends Controller
             abort(403, 'Acesso não autorizado.');
         }
 
-        if (auth()->user()->role === 'client'
-            && $vehicle->customer_id !== auth()->user()->customer_id) {
-            abort(403, 'Acesso não autorizado.');
+        if (auth()->user()->role === 'client') {
+            $customer = Customer::query()
+                ->where('company_id', auth()->user()->company_id)
+                ->find(auth()->user()->customer_id);
+
+            abort_unless(
+                $customer && (int) $vehicle->customer_id === (int) $customer->id,
+                403,
+                'Acesso não autorizado.'
+            );
         }
 
         $vehicle->load(['customer.address', 'brand']);
